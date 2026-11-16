@@ -1,0 +1,17 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Local SQLite databases (photos get an ignore rule in L6)
+*.db
+*.db-shm
+*.db-wal
+
+# React build copied into the API for production
+api/wwwroot/
+
+# Editors / OS
+.idea/
+.DS_Store
