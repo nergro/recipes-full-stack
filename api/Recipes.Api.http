@@ -21,6 +21,6 @@ Accept: application/json
 Content-Type: application/json
 
 {
-  "title": "Chocolate Cake",
+  "title": "Chocolate Cake1",
   "ingredients": ["flour", "sugar", "cocoa powder", "eggs", "butter"]
 }
