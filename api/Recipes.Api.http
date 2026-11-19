@@ -22,5 +22,70 @@ Content-Type: application/json
 
 {
   "title": "Chocolate Cake1",
-  "ingredients": ["flour", "sugar", "cocoa powder", "eggs", "butter"]
+  "ingredients": [
+    "Flour"
+  ]
 }
+
+###
+PUT {{Recipes.Api_HostAddress}}/api/recipes/1
+Accept: application/json
+Content-Type: application/json
+
+{
+  "title": "Chocolate Cake1",
+  "ingredients": [
+    "Flour",
+    "Sugar",
+    "Cocoa Powder",
+    "Baking Powder",
+    "Salt",
+    "Eggs",
+    "Milk",
+    "Vegetable Oil",
+    "Vanilla Extract"
+  ]
+}
+
+###
+DELETE {{Recipes.Api_HostAddress}}/api/recipes/2
+Accept: application/json
+
+### Checks: each comment says the expected status
+
+### 400: missing title
+POST {{Recipes.Api_HostAddress}}/api/recipes
+Content-Type: application/json
+
+{
+  "ingredients": ["Flour"]
+}
+
+### 400: missing ingredients
+POST {{Recipes.Api_HostAddress}}/api/recipes
+Content-Type: application/json
+
+{
+  "title": "No ingredients"
+}
+
+### 400: empty ingredients
+POST {{Recipes.Api_HostAddress}}/api/recipes
+Content-Type: application/json
+
+{
+  "title": "Empty ingredients",
+  "ingredients": []
+}
+
+### 404: PUT on a missing id
+PUT {{Recipes.Api_HostAddress}}/api/recipes/999
+Content-Type: application/json
+
+{
+  "title": "Nothing here",
+  "ingredients": ["Flour"]
+}
+
+### 404: DELETE on a missing id
+DELETE {{Recipes.Api_HostAddress}}/api/recipes/999
