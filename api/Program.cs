@@ -11,7 +11,15 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<RecipesDb>().Database.Migrate();
+    var db = scope.ServiceProvider.GetRequiredService<RecipesDb>();
+    db.Database.Migrate();
+
+    var missing = db.Recipes.Where(r => r.SearchText == "").ToList();
+    foreach (var recipe in missing)
+    {
+        recipe.RefreshSearchText();
+    }
+    db.SaveChanges();
 }
 
 if (app.Environment.IsDevelopment())

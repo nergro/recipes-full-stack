@@ -4,7 +4,7 @@ GET {{Recipes.Api_HostAddress}}/api/health
 Accept: application/json
 
 ###
-GET {{Recipes.Api_HostAddress}}/api/recipes
+GET {{Recipes.Api_HostAddress}}/api/recipes?q=salt
 Accept: application/json
 
 ###
@@ -21,9 +21,19 @@ Accept: application/json
 Content-Type: application/json
 
 {
-  "title": "Chocolate Cake1",
+  "title": "Cepelinai",
   "ingredients": [
-    "Flour"
+    "Bulvės",
+    "Mėsa"
+  ],
+  "steps": [
+    "Išvirti bulves",
+    "Sumalti mėsą",
+    "Sumaišyti ir suformuoti cepelinus"
+  ],
+  "tags": [
+    "Lietuviška",
+    "Pagrindinis patiekalas"
   ]
 }
 
@@ -33,17 +43,12 @@ Accept: application/json
 Content-Type: application/json
 
 {
-  "title": "Chocolate Cake1",
+  "title": "Šaltibarščiai",
   "ingredients": [
-    "Flour",
-    "Sugar",
-    "Cocoa Powder",
-    "Baking Powder",
-    "Salt",
-    "Eggs",
-    "Milk",
-    "Vegetable Oil",
-    "Vanilla Extract"
+    "Burokai",
+    "Kefyras",
+    "Agurkai",
+    "Krapai"
   ]
 }
 
@@ -89,3 +94,38 @@ Content-Type: application/json
 
 ### 404: DELETE on a missing id
 DELETE {{Recipes.Api_HostAddress}}/api/recipes/999
+
+
+### ---------- L5: search and tags ----------
+
+### Setup: messy tags (expect tags ["soup","lietuviška"]) and a repeated step (expect it kept)
+POST {{Recipes.Api_HostAddress}}/api/recipes
+Content-Type: application/json
+
+{
+  "title": "Šaltibarščiai",
+  "ingredients": ["Burokėliai", "Kefyras", "Agurkai"],
+  "steps": ["Supjaustyti", "  Išmaišyti  ", "", "Išmaišyti"],
+  "tags": ["Soup", " soup", "SOUP ", "", "Lietuviška"]
+}
+
+### Search without accents: finds Šaltibarščiai
+GET {{Recipes.Api_HostAddress}}/api/recipes?q=saltibarsciai
+
+### Search uppercase with accents: finds Šaltibarščiai
+GET {{Recipes.Api_HostAddress}}/api/recipes?q=ŠALTI
+
+### Search by ingredient: finds Šaltibarščiai
+GET {{Recipes.Api_HostAddress}}/api/recipes?q=burokeliai
+
+### Tag filter is case-insensitive: finds Šaltibarščiai
+GET {{Recipes.Api_HostAddress}}/api/recipes?tag=Soup
+
+### Search and tag together (AND): finds Šaltibarščiai only
+GET {{Recipes.Api_HostAddress}}/api/recipes?q=kefyras&tag=soup
+
+### No match: expect []
+GET {{Recipes.Api_HostAddress}}/api/recipes?q=pica
+
+### Tag counts, sorted by name
+GET {{Recipes.Api_HostAddress}}/api/recipes/tags
