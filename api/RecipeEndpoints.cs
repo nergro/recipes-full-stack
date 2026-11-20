@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+
 namespace Recipes.Api;
 
 public static class RecipeEndpoints
@@ -20,14 +21,15 @@ public static class RecipeEndpoints
 
             if (!string.IsNullOrWhiteSpace(tag))
             {
-                var t = tag.Trim().ToLowerInvariant();   // same cleanup as stored tags
+                var t = tag.Trim().ToLowerInvariant(); // same cleanup as stored tags
                 query = query.Where(r => r.Tags.Contains(t));
             }
 
             var recipes = await query
-             .OrderByDescending(r => r.UpdatedAt)
-             .Select(r => new RecipeSummary(r.Id, r.Title, r.Tags, r.UpdatedAt))
-             .ToListAsync();
+                .OrderByDescending(r => r.UpdatedAt)
+                .Select(r => new RecipeSummary(r.Id, r.Title, r.Tags, r.UpdatedAt,
+                    RecipeExtensions.PhotoUrlFor(r.PhotoFileName)))
+                .ToListAsync();
 
             return TypedResults.Ok(recipes);
         });
@@ -39,74 +41,133 @@ public static class RecipeEndpoints
         });
 
         group.MapPost("/", async Task<Created<RecipeResponse>> (RecipeInput input, RecipesDb db) =>
-        {
-            var now = DateTime.UtcNow;
-            var newRecipe = new Recipe
             {
-                Title = input.Title,
-                Ingredients = input.Ingredients.ToList(),
-                CreatedAt = now,
-                UpdatedAt = now,
-                Steps = CleanSteps(input.Steps),
-                Tags = CleanTags(input.Tags),
-            };
-            newRecipe.RefreshSearchText();
+                var now = DateTime.UtcNow;
+                var newRecipe = new Recipe
+                {
+                    Title = input.Title,
+                    Ingredients = input.Ingredients.ToList(),
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                    Steps = CleanSteps(input.Steps),
+                    Tags = CleanTags(input.Tags),
+                };
+                newRecipe.RefreshSearchText();
 
-            db.Recipes.Add(newRecipe);
-            await db.SaveChangesAsync();
+                db.Recipes.Add(newRecipe);
+                await db.SaveChangesAsync();
 
-            return TypedResults.Created($"/api/recipes/{newRecipe.Id}", RecipeResponse.From(newRecipe));
-        })
-        .ProducesValidationProblem();
+                return TypedResults.Created($"/api/recipes/{newRecipe.Id}", RecipeResponse.From(newRecipe));
+            })
+            .ProducesValidationProblem();
 
-        group.MapPut("/{id:int}", async Task<Results<Ok<RecipeResponse>, NotFound>> (int id, RecipeInput input, RecipesDb db) =>
-        {
-            var recipe = await db.Recipes.FindAsync(id);
-            if (recipe is null)
+        group.MapPut("/{id:int}",
+                async Task<Results<Ok<RecipeResponse>, NotFound>> (int id, RecipeInput input, RecipesDb db) =>
+                {
+                    var recipe = await db.Recipes.FindAsync(id);
+                    if (recipe is null)
+                    {
+                        return TypedResults.NotFound();
+                    }
+
+                    recipe.Title = input.Title;
+                    recipe.Ingredients = input.Ingredients.ToList();
+                    recipe.UpdatedAt = DateTime.UtcNow;
+                    recipe.Steps = CleanSteps(input.Steps);
+                    recipe.Tags = CleanTags(input.Tags);
+                    recipe.RefreshSearchText();
+
+                    await db.SaveChangesAsync();
+
+                    return TypedResults.Ok(RecipeResponse.From(recipe));
+                })
+            .ProducesValidationProblem();
+
+        group.MapDelete("/{id:int}",
+            async Task<Results<NoContent, NotFound>> (int id, RecipesDb db, PhotoStorage photos,
+                CancellationToken ct) =>
             {
-                return TypedResults.NotFound();
-            }
+                var recipe = await db.Recipes.FindAsync(id, ct);
+                if (recipe is null)
+                {
+                    return TypedResults.NotFound();
+                }
 
-            recipe.Title = input.Title;
-            recipe.Ingredients = input.Ingredients.ToList();
-            recipe.UpdatedAt = DateTime.UtcNow;
-            recipe.Steps = CleanSteps(input.Steps);
-            recipe.Tags = CleanTags(input.Tags);
-            recipe.RefreshSearchText();
+                db.Recipes.Remove(recipe);
+                await db.SaveChangesAsync();
+                photos.Delete(recipe.PhotoFileName); // delete the photo file if it exists
 
-            await db.SaveChangesAsync();
+                return TypedResults.NoContent();
+            });
 
-            return TypedResults.Ok(RecipeResponse.From(recipe));
-        })
-        .ProducesValidationProblem();
-
-        group.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound>> (int id, RecipesDb db) =>
-        {
-            var deleted = await db.Recipes.Where(r => r.Id == id).ExecuteDeleteAsync();   // returns how many rows were deleted
-
-            if (deleted == 0)
+        group.MapPost("/{id:int}/photo", async Task<Results<Ok<RecipeResponse>, NotFound, ValidationProblem>> (
+                int id, IFormFile file, RecipesDb db, PhotoStorage photos, CancellationToken ct) =>
             {
-                return TypedResults.NotFound();
-            }
+                var recipe = await db.Recipes.FindAsync(id, ct);
+                if (recipe is null)
+                {
+                    return TypedResults.NotFound();
+                }
 
-            return TypedResults.NoContent();
-        });
+                if (!PhotoStorage.IsSupported(file.ContentType))
+                {
+                    return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["file"] = ["Only JPEG, PNG or WebP images are allowed."]
+                    });
+                }
+
+                if (file.Length > PhotoStorage.MaxBytes || file.Length == 0)
+                {
+                    return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["file"] = ["Photo must be 20 MB or smaller."]
+                    });
+                }
+
+                var oldFileName = recipe.PhotoFileName;
+                recipe.PhotoFileName = await photos.SaveAsync(file, ct);
+                recipe.UpdatedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync(ct);
+
+                photos.Delete(oldFileName);
+                return TypedResults.Ok(RecipeResponse.From(recipe));
+            })
+            .DisableAntiforgery();
+
+        group.MapDelete("/{id:int}/photo",
+            async Task<Results<Ok<RecipeResponse>, NotFound>> (int id, RecipesDb db, PhotoStorage photos,
+                CancellationToken ct) =>
+            {
+                var recipe = await db.Recipes.FindAsync(id, ct);
+                if (recipe is null)
+                {
+                    return TypedResults.NotFound();
+                }
+
+                var oldFileName = recipe.PhotoFileName;
+                recipe.PhotoFileName = null;
+                recipe.UpdatedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync();
+
+                photos.Delete(oldFileName);
+                return TypedResults.Ok(RecipeResponse.From(recipe));
+            });
 
         group.MapGet("/tags", async (RecipesDb db) =>
         {
-            var tagLists = await db.Recipes.Select(r => r.Tags).ToListAsync();   // runs SQL
+            var tagLists = await db.Recipes.Select(r => r.Tags).ToListAsync(); // runs SQL
 
-            var tags = tagLists                                                  // in memory from here on
-          .SelectMany(t => t)
-          .GroupBy(t => t)
-          .Select(g => new TagCount(g.Key, g.Count()))
-          .OrderBy(x => x.Tag)
-          .ToList();
+            var tags = tagLists // in memory from here on
+                .SelectMany(t => t)
+                .GroupBy(t => t)
+                .Select(g => new TagCount(g.Key, g.Count()))
+                .OrderBy(x => x.Tag)
+                .ToList();
 
 
             return TypedResults.Ok(tags);
         });
-
     }
 
     static List<string> CleanSteps(List<string>? strings)

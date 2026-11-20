@@ -3,12 +3,16 @@ using System.ComponentModel.DataAnnotations;
 namespace Recipes.Api;
 
 public record RecipeInput([Required, StringLength(200)] string Title, [Required, MinLength(1)] List<string> Ingredients, List<string>? Steps, List<string>? Tags);
-public record RecipeResponse(int Id, string Title, List<string> Ingredients, DateTime CreatedAt, DateTime UpdatedAt, List<string> Steps, List<string> Tags)
+public record RecipeResponse(int Id, string Title, List<string> Ingredients, DateTime CreatedAt, DateTime UpdatedAt, List<string> Steps, List<string> Tags, string? PhotoUrl)
 {
     public static RecipeResponse From(Recipe r) =>
-        new(r.Id, r.Title, r.Ingredients, r.CreatedAt, r.UpdatedAt, r.Steps, r.Tags);
+        new(r.Id, r.Title, r.Ingredients, r.CreatedAt, r.UpdatedAt, r.Steps, r.Tags, RecipeExtensions.PhotoUrlFor(r.PhotoFileName));
 }
-public record RecipeSummary(int Id, string Title, List<string> Tags, DateTime UpdatedAt);
+public record RecipeSummary(int Id, string Title, List<string> Tags, DateTime UpdatedAt, string? PhotoUrl)
+{
+    public static RecipeSummary From(Recipe r) =>
+        new(r.Id, r.Title, r.Tags, r.UpdatedAt, RecipeExtensions.PhotoUrlFor(r.PhotoFileName));
+}
 public record TagCount(string Tag, int Count);
 public class Recipe
 {
@@ -20,7 +24,13 @@ public class Recipe
     public List<string> Steps { get; set; } = [];
     public List<string> Tags { get; set; } = [];
     public string SearchText { get; set; } = "";
+    public string? PhotoFileName { get; set; }
     public void RefreshSearchText() =>
         SearchText = TextNormalizer.ForSearch(Title + " " + string.Join(" ", Ingredients));
+}
 
+public static class RecipeExtensions
+{
+    public static string? PhotoUrlFor(string? fileName) =>
+        fileName is null ? null : $"/photos/{fileName}";
 }

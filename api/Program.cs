@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Recipes.Api;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,7 +8,17 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<RecipesDb>(o => o.UseSqlite("Data Source=recipes.db"));
 builder.Services.AddValidation();
 
+var photosPath = Path.Combine(builder.Environment.ContentRootPath, "photos");
+Directory.CreateDirectory(photosPath);
+builder.Services.AddSingleton(new PhotoStorage(photosPath));
+
 var app = builder.Build();
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(photosPath),
+    RequestPath = "/photos"
+});
 
 using (var scope = app.Services.CreateScope())
 {

@@ -129,3 +129,82 @@ GET {{Recipes.Api_HostAddress}}/api/recipes?q=pica
 
 ### Tag counts, sorted by name
 GET {{Recipes.Api_HostAddress}}/api/recipes/tags
+
+
+### ---------- L6: photos ----------
+### These use JetBrains (Rider) HTTP client syntax: the "> {% ... %}" blocks
+### save values from a response so later requests can use them as {{photoUrl}}.
+
+@photoRecipeId = 4
+
+### Static files: a photo copied into api/photos/ by hand loads (expect 200, image shown)
+GET {{Recipes.Api_HostAddress}}/photos/recipe.jpg
+
+### Upload a photo (expect 200, recipe with "photoUrl": "/photos/<guid>.jpg")
+POST {{Recipes.Api_HostAddress}}/api/recipes/{{photoRecipeId}}/photo
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="recipe.jpg"
+Content-Type: image/jpeg
+
+< ./photos/recipe.jpg
+--boundary--
+
+> {%
+    client.test("Upload returns a photoUrl", () => {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.photoUrl, "photoUrl is missing");
+    });
+    client.global.set("photoUrl", response.body.photoUrl);
+%}
+
+### The returned photoUrl loads (expect 200, Content-Type: image/jpeg)
+GET {{Recipes.Api_HostAddress}}{{photoUrl}}
+
+### Replace: upload a different photo to the same recipe (expect a NEW photoUrl)
+POST {{Recipes.Api_HostAddress}}/api/recipes/{{photoRecipeId}}/photo
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="saltib.jpg"
+Content-Type: image/jpeg
+
+< ./photos/saltib.jpg
+--boundary--
+
+> {%
+    client.global.set("oldPhotoUrl", client.global.get("photoUrl"));
+    client.global.set("photoUrl", response.body.photoUrl);
+%}
+
+### The OLD photo is gone after replacing (expect 404)
+GET {{Recipes.Api_HostAddress}}{{oldPhotoUrl}}
+
+### Not an image: a text file (expect 400 with errors.file)
+POST {{Recipes.Api_HostAddress}}/api/recipes/{{photoRecipeId}}/photo
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="notes.txt"
+Content-Type: text/plain
+
+this is not a photo
+--boundary--
+
+### Upload to a missing recipe (expect 404)
+POST {{Recipes.Api_HostAddress}}/api/recipes/999/photo
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="recipe.jpg"
+Content-Type: image/jpeg
+
+< ./photos/recipe.jpg
+--boundary--
+
+### Delete the photo (expect success, then the next request 404s)
+DELETE {{Recipes.Api_HostAddress}}/api/recipes/{{photoRecipeId}}/photo
+
+### The deleted photo no longer loads (expect 404)
+GET {{Recipes.Api_HostAddress}}{{photoUrl}}
