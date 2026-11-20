@@ -1,10 +1,10 @@
-@Recipes.Api_HostAddress = http://localhost:5001
+@Recipes.Api_HostAddress = http://localhost:5002
 
 GET {{Recipes.Api_HostAddress}}/api/health
 Accept: application/json
 
 ###
-GET {{Recipes.Api_HostAddress}}/api/recipes?q=salt
+GET {{Recipes.Api_HostAddress}}/api/recipes
 Accept: application/json
 
 ###
@@ -137,7 +137,7 @@ GET {{Recipes.Api_HostAddress}}/api/recipes/tags
 
 @photoRecipeId = 4
 
-### Static files: a photo copied into api/photos/ by hand loads (expect 200, image shown)
+### Static files: a photo copied into api/data/photos/ by hand loads (expect 200, image shown)
 GET {{Recipes.Api_HostAddress}}/photos/recipe.jpg
 
 ### Upload a photo (expect 200, recipe with "photoUrl": "/photos/<guid>.jpg")
@@ -145,10 +145,10 @@ POST {{Recipes.Api_HostAddress}}/api/recipes/{{photoRecipeId}}/photo
 Content-Type: multipart/form-data; boundary=boundary
 
 --boundary
-Content-Disposition: form-data; name="file"; filename="recipe.jpg"
+Content-Disposition: form-data; name="file"; filename="saltib.jpg"
 Content-Type: image/jpeg
 
-< ./photos/recipe.jpg
+< ./data/photos/saltib.jpg
 --boundary--
 
 > {%
@@ -170,7 +170,7 @@ Content-Type: multipart/form-data; boundary=boundary
 Content-Disposition: form-data; name="file"; filename="saltib.jpg"
 Content-Type: image/jpeg
 
-< ./photos/saltib.jpg
+< ./data/photos/saltib.jpg
 --boundary--
 
 > {%
@@ -200,7 +200,7 @@ Content-Type: multipart/form-data; boundary=boundary
 Content-Disposition: form-data; name="file"; filename="recipe.jpg"
 Content-Type: image/jpeg
 
-< ./photos/recipe.jpg
+< ./data/photos/recipe.jpg
 --boundary--
 
 ### Delete the photo (expect success, then the next request 404s)

@@ -4,10 +4,11 @@ obj/
 *.user
 .vs/
 
-# Local SQLite databases (photos get an ignore rule in L6)
+# Local data: SQLite database and photos (DataDir)
 *.db
 *.db-shm
 *.db-wal
+api/data/
 
 # React build copied into the API for production
 api/wwwroot/

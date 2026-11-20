@@ -85,7 +85,7 @@ public static class RecipeEndpoints
 
         group.MapDelete("/{id:int}",
             async Task<Results<NoContent, NotFound>> (int id, RecipesDb db, PhotoStorage photos,
-                CancellationToken ct) =>
+                CancellationToken ct, ILogger<Program> logger) =>
             {
                 var recipe = await db.Recipes.FindAsync(id, ct);
                 if (recipe is null)
@@ -96,12 +96,13 @@ public static class RecipeEndpoints
                 db.Recipes.Remove(recipe);
                 await db.SaveChangesAsync();
                 photos.Delete(recipe.PhotoFileName); // delete the photo file if it exists
+                logger.LogInformation("Recipe {RecipeId} deleted", id);
 
                 return TypedResults.NoContent();
             });
 
         group.MapPost("/{id:int}/photo", async Task<Results<Ok<RecipeResponse>, NotFound, ValidationProblem>> (
-                int id, IFormFile file, RecipesDb db, PhotoStorage photos, CancellationToken ct) =>
+                int id, IFormFile file, RecipesDb db, PhotoStorage photos, CancellationToken ct, ILogger<Program> logger) =>
             {
                 var recipe = await db.Recipes.FindAsync(id, ct);
                 if (recipe is null)
@@ -131,13 +132,16 @@ public static class RecipeEndpoints
                 await db.SaveChangesAsync(ct);
 
                 photos.Delete(oldFileName);
+
+                logger.LogInformation("Photo {FileName} uploaded for recipe {RecipeId} ({Bytes} bytes)", recipe.PhotoFileName, id, file.Length);
+
                 return TypedResults.Ok(RecipeResponse.From(recipe));
             })
             .DisableAntiforgery();
 
         group.MapDelete("/{id:int}/photo",
             async Task<Results<Ok<RecipeResponse>, NotFound>> (int id, RecipesDb db, PhotoStorage photos,
-                CancellationToken ct) =>
+                CancellationToken ct, ILogger<Program> logger) =>
             {
                 var recipe = await db.Recipes.FindAsync(id, ct);
                 if (recipe is null)
