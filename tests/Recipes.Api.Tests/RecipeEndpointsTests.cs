@@ -49,6 +49,8 @@ public class RecipeEndpointsTests(RecipesApiFactory factory) : IClassFixture<Rec
     [InlineData("""{ "ingredients": ["Flour"] }""", "Title")]
     [InlineData("""{ "title": "No ingredients" }""", "Ingredients")]
     [InlineData("""{ "title": "Empty ingredients", "ingredients": [] }""", "Ingredients")]
+    [InlineData("""{ "title": "Zero servings", "ingredients": ["x"], "servings": 0 }""", "Servings")]
+    [InlineData("""{ "title": "Too many servings", "ingredients": ["x"], "servings": 101 }""", "Servings")]
     public async Task Invalid_recipe_returns_400_with_the_field_name(string json, string expectedErrorField)
     {
         var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
@@ -87,7 +89,7 @@ public class RecipeEndpointsTests(RecipesApiFactory factory) : IClassFixture<Rec
     [Fact]
     public async Task Put_replaces_fields_and_bumps_updatedAt()
     {
-        var created = await _client.CreateRecipeAsync("Old title", tags: ["soup"]);
+        var created = await _client.CreateRecipeAsync("Old title", tags: ["soup"], servings: 4);
 
         var response = await _client.PutAsJsonAsync($"/api/recipes/{created.Id}", new { title = "New title", ingredients = new[] { "Water" } });
 
@@ -95,8 +97,39 @@ public class RecipeEndpointsTests(RecipesApiFactory factory) : IClassFixture<Rec
         var updated = await response.Content.ReadFromJsonAsync<RecipeResponse>();
         Assert.Equal("New title", updated!.Title);
         Assert.Empty(updated.Tags);                        // PUT replaces everything: tags were omitted
+        Assert.Null(updated.Servings);                     // ...and so were servings
         Assert.Equal(created.CreatedAt, updated.CreatedAt);
         Assert.True(updated.UpdatedAt > created.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task Servings_are_saved_and_returned()
+    {
+        var created = await _client.CreateRecipeAsync("Serves four", servings: 4);
+
+        var recipe = await _client.GetFromJsonAsync<RecipeResponse>($"/api/recipes/{created.Id}");
+
+        Assert.Equal(4, created.Servings);
+        Assert.Equal(4, recipe!.Servings);
+    }
+
+    [Fact]
+    public async Task List_includes_servings()
+    {
+        var created = await _client.CreateRecipeAsync("Listed with servings", servings: 6);
+
+        var list = await _client.GetFromJsonAsync<List<RecipeSummary>>("/api/recipes");
+
+        var summary = Assert.Single(list!, r => r.Id == created.Id);
+        Assert.Equal(6, summary.Servings);
+    }
+
+    [Fact]
+    public async Task Servings_are_optional()
+    {
+        var recipe = await _client.CreateRecipeAsync("No servings given");
+
+        Assert.Null(recipe.Servings);
     }
 
     [Fact]

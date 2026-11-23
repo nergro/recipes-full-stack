@@ -55,7 +55,14 @@ export default function RecipeDetail() {
 
       <div className="recipe-columns">
         <section>
-          <h2>Ingredients</h2>
+          <div className="section-heading">
+            <h2>Ingredients</h2>
+            {recipe.servings !== null && (
+              <span className="servings">
+                {recipe.servings} {recipe.servings === 1 ? 'serving' : 'servings'}
+              </span>
+            )}
+          </div>
           {/* Checkboxes are just for ticking things off while cooking; nothing is saved. */}
           <ul className="ingredients">
             {recipe.ingredients.map((item, i) => (

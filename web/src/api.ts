@@ -7,6 +7,7 @@ export type RecipeSummary = {
   tags: string[]
   updatedAt: string
   photoUrl: string | null
+  servings: number | null
 }
 
 export type Recipe = {
@@ -18,6 +19,7 @@ export type Recipe = {
   createdAt: string
   updatedAt: string
   photoUrl: string | null
+  servings: number | null
 }
 
 export type TagCount = { tag: string; count: number }
@@ -27,7 +29,12 @@ export type RecipeInput = {
   ingredients: string[]
   steps: string[]
   tags: string[]
+  servings: number | null
 }
+
+// Same range as [Range(1, 100)] on RecipeInput.Servings.
+export const MIN_SERVINGS = 1
+export const MAX_SERVINGS = 100
 
 // ASP.NET Core error body (ProblemDetails / ValidationProblemDetails).
 export type ProblemDetails = {

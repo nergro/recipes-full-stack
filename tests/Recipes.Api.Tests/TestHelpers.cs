@@ -13,7 +13,8 @@ public static class TestHelpers
         string title,
         string[]? ingredients = null,
         string[]? steps = null,
-        string[]? tags = null)
+        string[]? tags = null,
+        int? servings = null)
     {
         var response = await client.PostAsJsonAsync("/api/recipes", new
         {
@@ -21,6 +22,7 @@ public static class TestHelpers
             ingredients = ingredients ?? ["Flour"],
             steps,
             tags,
+            servings,
         });
 
         // Fail loudly here if setup goes wrong, instead of a confusing null error later.

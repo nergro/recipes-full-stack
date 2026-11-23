@@ -28,7 +28,7 @@ public static class RecipeEndpoints
             var recipes = await query
                 .OrderByDescending(r => r.UpdatedAt)
                 .Select(r => new RecipeSummary(r.Id, r.Title, r.Tags, r.UpdatedAt,
-                    RecipeExtensions.PhotoUrlFor(r.PhotoFileName)))
+                    RecipeExtensions.PhotoUrlFor(r.PhotoFileName), r.Servings))
                 .ToListAsync();
 
             return TypedResults.Ok(recipes);
@@ -51,6 +51,7 @@ public static class RecipeEndpoints
                     UpdatedAt = now,
                     Steps = CleanSteps(input.Steps),
                     Tags = CleanTags(input.Tags),
+                    Servings = input.Servings,
                 };
                 newRecipe.RefreshSearchText();
 
@@ -75,6 +76,7 @@ public static class RecipeEndpoints
                     recipe.UpdatedAt = DateTime.UtcNow;
                     recipe.Steps = CleanSteps(input.Steps);
                     recipe.Tags = CleanTags(input.Tags);
+                    recipe.Servings = input.Servings;
                     recipe.RefreshSearchText();
 
                     await db.SaveChangesAsync();

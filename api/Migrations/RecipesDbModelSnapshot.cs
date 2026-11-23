@@ -37,6 +37,9 @@ namespace Recipes.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Servings")
+                        .HasColumnType("INTEGER");
+
                     b.PrimitiveCollection<string>("Steps")
                         .IsRequired()
                         .HasColumnType("TEXT");

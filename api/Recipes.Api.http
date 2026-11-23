@@ -208,3 +208,34 @@ DELETE {{Recipes.Api_HostAddress}}/api/recipes/{{photoRecipeId}}/photo
 
 ### The deleted photo no longer loads (expect 404)
 GET {{Recipes.Api_HostAddress}}{{photoUrl}}
+
+### ---------- Servings ----------
+
+### Create with servings (expect 201, "servings": 4)
+POST {{Recipes.Api_HostAddress}}/api/recipes
+Content-Type: application/json
+
+{
+  "title": "Cepelinai",
+  "ingredients": ["Potatoes", "Minced meat", "Onion"],
+  "servings": 4
+}
+
+### Servings are optional (expect 201, "servings": null)
+POST {{Recipes.Api_HostAddress}}/api/recipes
+Content-Type: application/json
+
+{
+  "title": "Kibinai",
+  "ingredients": ["Flour", "Lamb"]
+}
+
+### Servings must be 1 to 100 (expect 400 with an error for "Servings")
+POST {{Recipes.Api_HostAddress}}/api/recipes
+Content-Type: application/json
+
+{
+  "title": "Nobody eats this",
+  "ingredients": ["Air"],
+  "servings": 0
+}

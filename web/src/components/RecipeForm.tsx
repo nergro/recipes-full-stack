@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Form, Link, useActionData, useNavigation } from 'react-router'
-import type { Recipe, TagCount } from '../api.ts'
+import { MAX_SERVINGS, MIN_SERVINGS, type Recipe, type TagCount } from '../api.ts'
 import { parseTags, type FormActionData } from '../data.ts'
 import PhotoField from './PhotoField.tsx'
 
@@ -40,18 +40,36 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
         </p>
       )}
 
-      <Field id="title" label="Title" error={errors.title}>
-        <input
-          id="title"
-          name="title"
-          defaultValue={recipe?.title}
-          required
-          maxLength={200}
-          autoFocus={!recipe}
-          aria-invalid={errors.title ? true : undefined}
-          aria-describedby={errors.title ? 'title-error' : undefined}
-        />
-      </Field>
+      <div className="title-row">
+        <Field id="title" label="Title" error={errors.title}>
+          <input
+            id="title"
+            name="title"
+            defaultValue={recipe?.title}
+            required
+            maxLength={200}
+            autoFocus={!recipe}
+            aria-invalid={errors.title ? true : undefined}
+            aria-describedby={errors.title ? 'title-error' : undefined}
+          />
+        </Field>
+
+        <Field id="servings" label="Servings" hint="Optional." error={errors.servings}>
+          <input
+            id="servings"
+            name="servings"
+            type="number"
+            inputMode="numeric"
+            min={MIN_SERVINGS}
+            max={MAX_SERVINGS}
+            step={1}
+            defaultValue={recipe?.servings ?? ''}
+            placeholder="4"
+            aria-invalid={errors.servings ? true : undefined}
+            aria-describedby={errors.servings ? 'servings-hint servings-error' : 'servings-hint'}
+          />
+        </Field>
+      </div>
 
       <div className="form-columns">
         <Field id="ingredients" label="Ingredients" hint="One per line." error={errors.ingredients}>

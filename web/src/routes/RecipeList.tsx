@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { Link, useLoaderData, useNavigate, useNavigation } from 'react-router'
 import PhotoPlaceholder from '../components/PhotoPlaceholder.tsx'
 import type { recipeListLoader } from '../data.ts'
-import { timeAgo } from '../format.ts'
 
 function listUrl(q: string, tag: string) {
   const params = new URLSearchParams()
@@ -113,6 +112,11 @@ export default function RecipeList() {
                 </div>
                 <div className="card-body">
                   <h2 className="card-title">{r.title}</h2>
+                  {r.servings !== null && (
+                    <p className="card-meta">
+                      {r.servings} {r.servings === 1 ? 'serving' : 'servings'}
+                    </p>
+                  )}
                   {r.tags.length > 0 && (
                     <ul className="tag-list" aria-label="Tags">
                       {r.tags.map((t) => (
@@ -122,7 +126,6 @@ export default function RecipeList() {
                       ))}
                     </ul>
                   )}
-                  <p className="card-meta">Updated {timeAgo(r.updatedAt)}</p>
                 </div>
               </Link>
             </li>
