@@ -1,0 +1,106 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { checkPhoto, PHOTO_TYPES } from '../api.ts'
+
+type Props = {
+  currentUrl: string | null
+  error?: string
+}
+
+// File picker with a preview. The chosen file is sent with the form as "photo";
+// the hidden "removePhoto" field asks the action to delete the current photo.
+export default function PhotoField({ currentUrl, error }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [preview, setPreview] = useState<string | null>(null) // object URL of the chosen file
+  const [removed, setRemoved] = useState(false)
+  const [localError, setLocalError] = useState<string | null>(null)
+
+  // Free the object URL when it's replaced or the form goes away.
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview)
+    }
+  }, [preview])
+
+  function onChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.currentTarget.files?.[0]
+    if (!file) {
+      setPreview(null)
+      return
+    }
+
+    const problem = checkPhoto(file)
+    if (problem) {
+      e.currentTarget.value = ''
+      setPreview(null)
+      setLocalError(problem)
+      return
+    }
+
+    setLocalError(null)
+    setRemoved(false)
+    setPreview(URL.createObjectURL(file))
+  }
+
+  function clearChoice() {
+    if (inputRef.current) inputRef.current.value = ''
+    setPreview(null)
+    setLocalError(null)
+  }
+
+  const shown = preview ?? (removed ? null : currentUrl)
+  const message = localError ?? error
+
+  return (
+    <fieldset className={message ? 'field photo-field invalid' : 'field photo-field'}>
+      <legend>Photo</legend>
+      <div className="photo-field-body">
+        <div className="photo-preview">
+          {shown ? <img src={shown} alt="Recipe photo preview" /> : <span className="muted">No photo</span>}
+        </div>
+
+        <div className="photo-controls">
+          <div className="row">
+            <label className="button">
+              {shown ? 'Replace photo' : 'Choose photo'}
+              <input
+                ref={inputRef}
+                type="file"
+                name="photo"
+                accept={PHOTO_TYPES.join(',')}
+                onChange={onChange}
+                className="visually-hidden"
+                aria-describedby="photo-hint"
+              />
+            </label>
+
+            {preview && (
+              <button type="button" className="button ghost" onClick={clearChoice}>
+                {currentUrl && !removed ? 'Keep current photo' : 'Clear'}
+              </button>
+            )}
+            {!preview && currentUrl && !removed && (
+              <button type="button" className="button ghost danger-text" onClick={() => setRemoved(true)}>
+                Remove photo
+              </button>
+            )}
+            {!preview && removed && (
+              <button type="button" className="button ghost" onClick={() => setRemoved(false)}>
+                Undo remove
+              </button>
+            )}
+          </div>
+
+          <p id="photo-hint" className="hint">
+            {removed && !preview ? 'The photo will be removed when you save.' : 'JPEG, PNG or WebP, up to 20 MB.'}
+          </p>
+          {message && (
+            <p className="field-error" role="alert">
+              {message}
+            </p>
+          )}
+        </div>
+      </div>
+      <input type="hidden" name="removePhoto" value={removed ? 'true' : ''} />
+    </fieldset>
+  )
+}

@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Form, Link, useActionData, useNavigation } from 'react-router'
+import type { Recipe, TagCount } from '../api.ts'
+import { parseTags, type FormActionData } from '../data.ts'
+import PhotoField from './PhotoField.tsx'
+
+type Props = {
+  recipe?: Recipe
+  allTags: TagCount[]
+  cancelTo: string
+  initialPhotoError?: string
+}
+
+// Used by both "New recipe" and "Edit recipe". Posts to the route's action (see data.ts).
+export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoError }: Props) {
+  const actionData = useActionData<FormActionData>()
+  const errors = actionData?.errors ?? {}
+  const navigation = useNavigation()
+  const saving = navigation.state !== 'idle' && navigation.formData !== undefined
+  const formRef = useRef<HTMLFormElement>(null)
+
+  const [tags, setTags] = useState(recipe?.tags.join(', ') ?? '')
+  const chosen = parseTags(tags).map((t) => t.toLowerCase())
+  const suggestions = allTags.filter((t) => !chosen.includes(t.tag)).slice(0, 12)
+
+  function addTag(tag: string) {
+    setTags((current) => [...parseTags(current), tag].join(', '))
+  }
+
+  // After a failed save, move focus to the first field with an error.
+  useEffect(() => {
+    if (actionData) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [actionData])
+
+  return (
+    <Form method="post" encType="multipart/form-data" className="recipe-form" ref={formRef}>
+      {errors.form && (
+        <p className="form-error" role="alert">
+          {errors.form}
+        </p>
+      )}
+
+      <Field id="title" label="Title" error={errors.title}>
+        <input
+          id="title"
+          name="title"
+          defaultValue={recipe?.title}
+          required
+          maxLength={200}
+          autoFocus={!recipe}
+          aria-invalid={errors.title ? true : undefined}
+          aria-describedby={errors.title ? 'title-error' : undefined}
+        />
+      </Field>
+
+      <div className="form-columns">
+        <Field id="ingredients" label="Ingredients" hint="One per line." error={errors.ingredients}>
+          <textarea
+            id="ingredients"
+            name="ingredients"
+            rows={9}
+            defaultValue={recipe?.ingredients.join('\n')}
+            placeholder={'500 g beetroot\n1 l kefir\n2 cucumbers'}
+            required
+            aria-invalid={errors.ingredients ? true : undefined}
+            aria-describedby={errors.ingredients ? 'ingredients-hint ingredients-error' : 'ingredients-hint'}
+          />
+        </Field>
+
+        <Field id="steps" label="Steps" hint="One step per line, in order. Optional." error={errors.steps}>
+          <textarea
+            id="steps"
+            name="steps"
+            rows={9}
+            defaultValue={recipe?.steps.join('\n')}
+            placeholder={'Boil the beetroot.\nGrate it and mix with kefir.'}
+            aria-invalid={errors.steps ? true : undefined}
+            aria-describedby={errors.steps ? 'steps-hint steps-error' : 'steps-hint'}
+          />
+        </Field>
+      </div>
+
+      <Field id="tags" label="Tags" hint="Separate with commas." error={errors.tags}>
+        <input
+          id="tags"
+          name="tags"
+          value={tags}
+          onChange={(e) => setTags(e.currentTarget.value)}
+          placeholder="soup, summer"
+          autoComplete="off"
+          aria-invalid={errors.tags ? true : undefined}
+          aria-describedby={errors.tags ? 'tags-hint tags-error' : 'tags-hint'}
+        />
+        {suggestions.length > 0 && (
+          <div className="tag-suggestions">
+            <span className="muted">Add:</span>
+            {suggestions.map((t) => (
+              <button key={t.tag} type="button" className="chip" onClick={() => addTag(t.tag)}>
+                + {t.tag}
+              </button>
+            ))}
+          </div>
+        )}
+      </Field>
+
+      <PhotoField
+        currentUrl={recipe?.photoUrl ?? null}
+        error={actionData ? errors.photo : initialPhotoError}
+      />
+
+      <div className="form-actions">
+        <button type="submit" className="button primary" disabled={saving}>
+          {saving ? 'Saving…' : recipe ? 'Save changes' : 'Create recipe'}
+        </button>
+        <Link to={cancelTo} className="button ghost">
+          Cancel
+        </Link>
+      </div>
+    </Form>
+  )
+}
+
+type FieldProps = { id: string; label: string; hint?: string; error?: string; children: ReactNode }
+
+function Field({ id, label, hint, error, children }: FieldProps) {
+  return (
+    <div className={error ? 'field invalid' : 'field'}>
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {hint && (
+        <p id={`${id}-hint`} className="hint">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} className="field-error">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
