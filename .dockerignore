@@ -1,0 +1,11 @@
+**/bin
+**/obj
+**/node_modules
+web/dist
+api/data
+api/wwwroot
+data
+tests
+.git
+.idea
+**/*.user

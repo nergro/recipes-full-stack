@@ -1,4 +1,5 @@
-@Recipes.Api_HostAddress = http://localhost:5002
+# @Recipes.Api_HostAddress = http://localhost:5002
+@Recipes.Api_HostAddress = http://localhost:8080
 
 GET {{Recipes.Api_HostAddress}}/api/health
 Accept: application/json
@@ -135,7 +136,7 @@ GET {{Recipes.Api_HostAddress}}/api/recipes/tags
 ### These use JetBrains (Rider) HTTP client syntax: the "> {% ... %}" blocks
 ### save values from a response so later requests can use them as {{photoUrl}}.
 
-@photoRecipeId = 4
+@photoRecipeId = 1
 
 ### Static files: a photo copied into api/data/photos/ by hand loads (expect 200, image shown)
 GET {{Recipes.Api_HostAddress}}/photos/recipe.jpg

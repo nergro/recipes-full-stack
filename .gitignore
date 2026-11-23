@@ -16,3 +16,5 @@ api/wwwroot/
 # Editors / OS
 .idea/
 .DS_Store
+
+/data/
