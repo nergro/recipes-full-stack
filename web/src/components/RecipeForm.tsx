@@ -72,7 +72,7 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
       </div>
 
       <div className="form-columns">
-        <Field id="ingredients" label="Ingredients" hint="One per line." error={errors.ingredients}>
+        <Field id="ingredients" label="Ingredients" hint="One per line. End a line with “:” to start a subsection, e.g. “For the sauce:”." error={errors.ingredients}>
           <textarea
             id="ingredients"
             name="ingredients"

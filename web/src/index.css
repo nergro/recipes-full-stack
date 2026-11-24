@@ -598,6 +598,29 @@ main.container {
   text-decoration: line-through;
 }
 
+/* "For the sauce:" lines: a small heading instead of a checkbox row. */
+.ingredients .ingredient-group {
+  padding: 20px 0 4px;
+}
+
+.ingredients .ingredient-group:first-child {
+  padding-top: 0;
+}
+
+.ingredients .ingredient-group,
+.ingredients .ingredient-group + li {
+  border-top: 0;
+}
+
+.ingredient-group h3 {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .steps {
   margin: 0;
   padding: 0;

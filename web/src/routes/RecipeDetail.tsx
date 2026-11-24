@@ -65,14 +65,21 @@ export default function RecipeDetail() {
           </div>
           {/* Checkboxes are just for ticking things off while cooking; nothing is saved. */}
           <ul className="ingredients">
-            {recipe.ingredients.map((item, i) => (
-              <li key={`${i}-${item}`}>
-                <label>
-                  <input type="checkbox" />
-                  <span>{item}</span>
-                </label>
-              </li>
-            ))}
+            {recipe.ingredients.map((item, i) => {
+              const group = groupHeading(item)
+              return group !== null ? (
+                <li key={`${i}-${item}`} className="ingredient-group">
+                  <h3>{group}</h3>
+                </li>
+              ) : (
+                <li key={`${i}-${item}`}>
+                  <label>
+                    <input type="checkbox" />
+                    <span>{item}</span>
+                  </label>
+                </li>
+              )
+            })}
           </ul>
         </section>
 
@@ -93,4 +100,11 @@ export default function RecipeDetail() {
       </div>
     </article>
   )
+}
+
+// A line ending with ":" ("For the sauce:") starts a subsection, not an ingredient.
+// Only a colon at the end counts, so "Flour: 200 g" stays a normal ingredient.
+function groupHeading(line: string): string | null {
+  const text = line.trim()
+  return text.length > 1 && text.endsWith(':') ? text.slice(0, -1).trim() : null
 }
