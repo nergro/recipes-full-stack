@@ -6,7 +6,7 @@ namespace Recipes.Api.Tests;
 
 public class RecipeEndpointsTests(RecipesApiFactory factory) : IClassFixture<RecipesApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.Client;
 
     [Fact]
     public async Task Health_returns_ok()

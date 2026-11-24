@@ -18,3 +18,5 @@ api/wwwroot/
 .DS_Store
 
 /data/
+# Production credentials (Auth__Username, Auth__PasswordHash), only on the server
+recipes.env

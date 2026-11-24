@@ -9,3 +9,4 @@ services:
     volumes:
       - ./data:/data
     user: "1000:1000"
+    env_file: recipes.env

@@ -77,6 +77,30 @@ function sendJson(method: 'POST' | 'PUT', body: unknown): RequestInit {
   }
 }
 
+// ---------- Auth (cookie based: the browser stores and sends the cookie, JS never sees it) ----------
+
+export type User = { username: string }
+
+// The logged-in user, or null when there's no valid cookie (401).
+export async function getMe(signal?: AbortSignal): Promise<User | null> {
+  try {
+    return await request<User>('/auth/me', { signal })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null
+    throw error
+  }
+}
+
+export function login(username: string, password: string) {
+  return request<User>('/auth/login', sendJson('POST', { username, password }))
+}
+
+export function logout() {
+  return request<void>('/auth/logout', { method: 'POST' })
+}
+
+// ---------- Recipes ----------
+
 export function listRecipes(filter: { q?: string; tag?: string }, signal?: AbortSignal) {
   const params = new URLSearchParams()
   if (filter.q) params.set('q', filter.q)

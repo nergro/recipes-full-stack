@@ -8,7 +8,7 @@ namespace Recipes.Api.Tests;
 // xUnit runs this class in parallel with RecipeEndpointsTests.
 public class PhotoEndpointsTests(RecipesApiFactory factory) : IClassFixture<RecipesApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.Client;
 
     private string PhotoPath(string photoUrl) =>
         Path.Combine(factory.DataDir, "photos", Path.GetFileName(photoUrl));

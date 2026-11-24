@@ -8,6 +8,20 @@ namespace Recipes.Api.Tests;
 // Same idea as MapRecipeEndpoints(this IEndpointRouteBuilder app) in the API.
 public static class TestHelpers
 {
+    public static async Task<HttpResponseMessage> LoginAsync(
+        this HttpClient client,
+        string username = RecipesApiFactory.Username,
+        string password = RecipesApiFactory.Password,
+        bool ensureSuccess = true)
+    {
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { username, password });
+        if (ensureSuccess)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+        return response;
+    }
+
     public static async Task<RecipeResponse> CreateRecipeAsync(
         this HttpClient client,
         string title,

@@ -3,6 +3,70 @@
 import { data, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 import * as api from './api.ts'
 
+// ---------- Auth ----------
+
+// /login?redirectTo=/recipes/5, so after logging in you land where you were going.
+export function loginPath(redirectTo: string) {
+  return redirectTo === '/' ? '/login' : `/login?${new URLSearchParams({ redirectTo })}`
+}
+
+// Only follow local paths. "//evil.com" or "https://evil.com" would turn the login
+// page into an open redirect that sends you to another site after logging in.
+function safeRedirect(value: FormDataEntryValue | string | null) {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')
+    ? value
+    : '/'
+}
+
+// Runs for every page inside the layout. Not logged in → go to the login page.
+// Its redirect wins over the page loaders' 401 errors, which run at the same time.
+export async function layoutLoader({ request }: LoaderFunctionArgs) {
+  const user = await api.getMe(request.signal)
+  if (!user) {
+    const url = new URL(request.url)
+    throw redirect(loginPath(url.pathname + url.search))
+  }
+  return { user }
+}
+
+export async function loginLoader({ request }: LoaderFunctionArgs) {
+  const redirectTo = safeRedirect(new URL(request.url).searchParams.get('redirectTo'))
+  // Already logged in (e.g. opened /login from a bookmark): skip the form.
+  if (await api.getMe(request.signal)) throw redirect(redirectTo)
+  return { redirectTo }
+}
+
+export type LoginActionData = { error: string; username: string }
+
+export async function loginAction({ request }: ActionFunctionArgs): Promise<LoginActionData | Response> {
+  const form = await request.formData()
+  const username = String(form.get('username') ?? '').trim()
+  const password = String(form.get('password') ?? '')
+
+  if (username === '' || password === '') {
+    return { error: 'Enter your username and password.', username }
+  }
+
+  try {
+    await api.login(username, password)
+  } catch (error) {
+    if (error instanceof api.ApiError && error.status === 401) {
+      return { error: 'Wrong username or password.', username }
+    }
+    if (error instanceof api.ApiError && error.status === 429) {
+      return { error: 'Too many attempts. Wait a minute, then try again.', username }
+    }
+    throw error
+  }
+  // The server set the cookie; every loader now runs again, logged in.
+  return redirect(safeRedirect(form.get('redirectTo')))
+}
+
+export async function logoutAction() {
+  await api.logout()
+  return redirect('/login')
+}
+
 // ---------- Loaders ----------
 
 export async function recipeListLoader({ request }: LoaderFunctionArgs) {

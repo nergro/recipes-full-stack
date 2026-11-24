@@ -1,8 +1,17 @@
-import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
+import { isRouteErrorResponse, Link, Navigate, useLocation, useRouteError } from 'react-router'
 import { ApiError } from '../api.ts'
+import { loginPath } from '../data.ts'
 
 export default function ErrorPage() {
   const error = useRouteError()
+  const location = useLocation()
+
+  // The session ended while using the app (logged out in another tab, cookie expired):
+  // any API call now answers 401, so go log in and come back to this page.
+  if (error instanceof ApiError && error.status === 401) {
+    return <Navigate to={loginPath(location.pathname + location.search)} replace />
+  }
+
   const { title, message } = describe(error)
 
   return (

@@ -1,5 +1,13 @@
 @Recipes.Api_HostAddress = http://localhost:5001
 
+### Log in first. The HTTP client keeps the cookie, so the requests below work after this one.
+# Dev credentials come from appsettings.Development.json (password: recipes-dev).
+POST {{Recipes.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "nerijus", "password": "recipes-dev" }
+
+### Health (public, works without logging in)
 GET {{Recipes.Api_HostAddress}}/api/health
 Accept: application/json
 
@@ -239,3 +247,20 @@ Content-Type: application/json
   "ingredients": ["Air"],
   "servings": 0
 }
+
+### ---- Auth ----
+
+### Who am I? 200 when logged in, 401 otherwise
+GET {{Recipes.Api_HostAddress}}/api/auth/me
+
+### Wrong password: 401 (the 6th attempt within a minute: 429)
+POST {{Recipes.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "nerijus", "password": "wrong" }
+
+### Log out: 204, cookie cleared
+POST {{Recipes.Api_HostAddress}}/api/auth/logout
+
+### After logout: 401
+GET {{Recipes.Api_HostAddress}}/api/recipes
