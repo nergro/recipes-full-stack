@@ -149,3 +149,105 @@ export function checkPhoto(file: File): string | null {
   if (file.size === 0 || file.size > MAX_PHOTO_BYTES) return 'Photo must be 20 MB or smaller.'
   return null
 }
+
+// ---------- Meal plans (shapes match api/MealPlan.cs) ----------
+
+export type MealSlot = 'Lunch' | 'Dinner'
+
+export type PlanSummary = {
+  id: number
+  startDate: string // "2026-11-25" (a date without time, C# DateOnly)
+  days: number
+  entryCount: number
+  meals: string[] // dish titles in plan order, each once
+}
+
+export type PlanEntry = {
+  id: number
+  dayIndex: number // 0 = startDate
+  slot: MealSlot
+  recipeId: number | null
+  title: string
+  url: string | null
+  portions: number
+  // The later meal where the leftovers get eaten; both null = no leftovers.
+  leftoversDayIndex: number | null
+  leftoversSlot: MealSlot | null
+  photoUrl: string | null
+  recipeServings: number | null
+}
+
+/** A note on one meal slot ("eating alone"). At most one per slot. */
+export type PlanNote = {
+  dayIndex: number
+  slot: MealSlot
+  text: string
+}
+
+export type Plan = {
+  id: number
+  startDate: string
+  days: number
+  createdAt: string
+  updatedAt: string
+  entries: PlanEntry[]
+  notes: PlanNote[]
+}
+
+export type PlanInput = { startDate: string; days: number }
+
+/** Creating a plan can start from a copy of another plan's meals and notes. */
+export type NewPlanInput = PlanInput & { copyFromPlanId: number | null }
+
+export type PlanEntryInput = {
+  dayIndex: number
+  slot: MealSlot
+  recipeId: number | null
+  title: string | null
+  url: string | null
+  portions: number
+  leftoversDayIndex: number | null
+  leftoversSlot: MealSlot | null
+}
+
+// Same limits as MealPlan.MaxDays and [Range(1, 100)] on PlanEntryInput.Portions.
+export const MAX_PLAN_DAYS = 14
+export const MAX_PORTIONS = 100
+export const MAX_NOTE_LENGTH = 500 // PlanNote.MaxLength
+
+export function listPlans(signal?: AbortSignal) {
+  return request<PlanSummary[]>('/plans', { signal })
+}
+
+export function getPlan(id: number, signal?: AbortSignal) {
+  return request<Plan>(`/plans/${id}`, { signal })
+}
+
+export function createPlan(input: NewPlanInput) {
+  return request<Plan>('/plans', sendJson('POST', input))
+}
+
+export function updatePlan(id: number, input: PlanInput) {
+  return request<Plan>(`/plans/${id}`, sendJson('PUT', input))
+}
+
+export function deletePlan(id: number) {
+  return request<void>(`/plans/${id}`, { method: 'DELETE' })
+}
+
+export function addPlanEntry(planId: number, input: PlanEntryInput) {
+  return request<PlanEntry>(`/plans/${planId}/entries`, sendJson('POST', input))
+}
+
+export function updatePlanEntry(planId: number, entryId: number, input: PlanEntryInput) {
+  return request<PlanEntry>(`/plans/${planId}/entries/${entryId}`, sendJson('PUT', input))
+}
+
+export function deletePlanEntry(planId: number, entryId: number) {
+  return request<void>(`/plans/${planId}/entries/${entryId}`, { method: 'DELETE' })
+}
+
+// Creates or replaces the slot's note; empty text removes it (the server answers 204).
+export function savePlanNote(planId: number, note: PlanNote) {
+  return request<PlanNote | undefined>(`/plans/${planId}/notes`, sendJson('PUT', note))
+}

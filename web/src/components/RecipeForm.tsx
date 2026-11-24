@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Form, Link, useActionData, useNavigation } from 'react-router'
 import { MAX_SERVINGS, MIN_SERVINGS, type Recipe, type TagCount } from '../api.ts'
+
+// New recipes start at 4 servings: 2 people, 2 meals (dinner + leftovers), the usual batch.
+const NEW_RECIPE_SERVINGS = 4
 import { parseTags, type FormActionData } from '../data.ts'
 import PhotoField from './PhotoField.tsx'
 
@@ -63,8 +66,8 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
             min={MIN_SERVINGS}
             max={MAX_SERVINGS}
             step={1}
-            defaultValue={recipe?.servings ?? ''}
-            placeholder="4"
+            defaultValue={recipe ? (recipe.servings ?? '') : NEW_RECIPE_SERVINGS}
+            placeholder={String(NEW_RECIPE_SERVINGS)}
             aria-invalid={errors.servings ? true : undefined}
             aria-describedby={errors.servings ? 'servings-hint servings-error' : 'servings-hint'}
           />
