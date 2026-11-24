@@ -1579,3 +1579,61 @@ a.entry-title:hover {
     animation: none;
   }
 }
+
+/* ---------- Plan ingredients ---------- */
+
+.plan-ingredients .recipe-header {
+  margin-bottom: 12px;
+}
+
+.ingredients-hint {
+  margin-bottom: 20px;
+}
+
+.ingredient-meals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.ingredient-meal {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.ingredient-meal h2 {
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+.ingredient-meal h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ingredient-meal h2 a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.ingredient-meal-when {
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ingredient-meal > .muted,
+.ingredient-link {
+  padding-bottom: 8px;
+}
+
+.ingredient-link {
+  justify-self: start;
+  font-weight: 550;
+}

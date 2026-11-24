@@ -13,7 +13,14 @@ import {
   recipeListLoader,
   recipeLoader,
 } from './data.ts'
-import { currentPlanLoader, newPlanAction, planAction, planListLoader, planLoader } from './planData.ts'
+import {
+  currentPlanLoader,
+  newPlanAction,
+  planAction,
+  planIngredientsLoader,
+  planListLoader,
+  planLoader,
+} from './planData.ts'
 import EditRecipe from './routes/EditRecipe.tsx'
 import ErrorPage from './routes/ErrorPage.tsx'
 import Layout from './routes/Layout.tsx'
@@ -21,6 +28,7 @@ import Loading from './routes/Loading.tsx'
 import Login from './routes/Login.tsx'
 import NewRecipe from './routes/NewRecipe.tsx'
 import PlanDetail from './routes/PlanDetail.tsx'
+import PlanIngredients from './routes/PlanIngredients.tsx'
 import PlanList from './routes/PlanList.tsx'
 import RecipeDetail from './routes/RecipeDetail.tsx'
 import RecipeList from './routes/RecipeList.tsx'
@@ -55,6 +63,7 @@ export const router = createBrowserRouter([
           { path: 'plan', loader: currentPlanLoader }, // redirects to this week's plan
           { path: 'plans', loader: planListLoader, action: newPlanAction, Component: PlanList },
           { path: 'plans/:id', loader: planLoader, action: planAction, Component: PlanDetail },
+          { path: 'plans/:id/ingredients', loader: planIngredientsLoader, Component: PlanIngredients },
           { path: '*', loader: notFoundLoader },
         ],
       },

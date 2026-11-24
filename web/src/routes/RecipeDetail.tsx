@@ -1,6 +1,7 @@
 import { Form, Link, useLoaderData, useNavigation } from 'react-router'
 import type { recipeLoader } from '../data.ts'
 import { formatDate, timeAgo } from '../format.ts'
+import { groupHeading } from '../ingredients.ts'
 
 export default function RecipeDetail() {
   const { recipe } = useLoaderData<typeof recipeLoader>()
@@ -100,11 +101,4 @@ export default function RecipeDetail() {
       </div>
     </article>
   )
-}
-
-// A line ending with ":" ("For the sauce:") starts a subsection, not an ingredient.
-// Only a colon at the end counts, so "Flour: 200 g" stays a normal ingredient.
-function groupHeading(line: string): string | null {
-  const text = line.trim()
-  return text.length > 1 && text.endsWith(':') ? text.slice(0, -1).trim() : null
 }

@@ -35,9 +35,9 @@ The target workflow:
 | Phase | Scope | Replaces / gives | Status |
 |---|---|---|---|
 | 1 | Plan page with manual entries and automatic leftovers | iPhone Notes | ✅ Done |
-| 2 | Ingredient parser, scaling, basic shopping list | Reminders | Next |
+| 2 | Ingredients overview: every meal's ingredients on one page | Copying into Reminders by hand | ✅ Done |
 | 3 | One-click **Suggest** with lock and reroll | The "less time planning" goal | |
-| 4 | Staples, check-at-home step, manual merge, shop mode | A list you can trust | |
+| 4 | Maybe later: automatic shopping list (parser, scaling, staples, shop mode) | Reminders | On hold |
 | 5 | Optional AI help | Nice to have | Later |
 
 ### Phase 1: plan page ✅
@@ -69,10 +69,34 @@ Code: `api/MealPlan.cs`, `api/PlanEndpoints.cs`, `web/src/plan.ts`, `web/src/pla
 `web/src/routes/PlanList.tsx`, `web/src/routes/PlanDetail.tsx`,
 `web/src/components/EntryDialog.tsx`.
 
-### Phase 2: shopping list (next)
+### Phase 2: ingredients overview ✅
 
-This is the riskiest phase. **Test the parser against our real ingredient lines before
-building the UI.**
+We changed the plan here (24 Nov 2026). Instead of an automatic shopping list, the plan has
+an **Ingredients** button that opens one page listing every cooked meal's ingredients.
+We still write the shopping list ourselves and decide what to buy, but everything is in
+one place.
+
+- **Each meal is shown once.** Leftovers aren't listed again. Each meal shows its name, day and meal.
+- **What each kind of meal shows:**
+  - an app recipe shows its ingredient lines as written, including "For the sauce:" group
+    headings
+  - an external recipe shows just its link
+  - a plain-text meal shows "No recipe"
+- **A short hint when planned portions differ from the recipe's servings.** No scaling:
+  you adjust amounts yourself.
+- **Tick what you already have.** Ticks aren't saved.
+- **Copy list** copies the unticked lines, one per line, so pasting into Reminders makes one
+  reminder each. External recipes are copied as "Title: URL".
+- **No backend changes:** the page fetches each distinct recipe through the existing
+  recipe endpoint.
+
+Code: `web/src/routes/PlanIngredients.tsx`, `planIngredientsLoader` in `web/src/planData.ts`,
+`web/src/ingredients.ts`.
+
+### The original phase 2 idea: automatic shopping list (on hold)
+
+Kept here in case the overview isn't enough. This is the riskiest part.
+**Test the parser against our real ingredient lines before building the UI.**
 
 1. **Parse each ingredient line when it's read:**
    - a leading number, including "1,5" and "½"
@@ -117,7 +141,7 @@ A rule-based suggester. AI isn't needed for this.
 
 Data needed: `Locked` on `PlanEntry`, and `Favourite` on `Recipe`.
 
-### Phase 4: a list you can trust
+### Phase 4: a list you can trust (on hold, goes with the automatic shopping list)
 
 - **Staples list:** mark salt, pepper, oil and similar items once as "always have"; they
   are hidden by default.

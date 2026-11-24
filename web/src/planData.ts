@@ -40,6 +40,35 @@ export async function planLoader({ params, request }: LoaderFunctionArgs) {
   }
 }
 
+// The plan plus the full recipe (with ingredients) of every app recipe in it.
+// One request per distinct recipe; a plan has a handful, so no special endpoint is needed.
+export async function planIngredientsLoader({ params, request }: LoaderFunctionArgs) {
+  const id = Number(params.id)
+  if (!Number.isInteger(id) || id <= 0) throw planNotFound()
+
+  let plan: api.Plan
+  try {
+    plan = await api.getPlan(id, request.signal)
+  } catch (error) {
+    if (error instanceof api.ApiError && error.status === 404) throw planNotFound()
+    throw error
+  }
+
+  const recipeIds = [...new Set(plan.entries.flatMap((e) => (e.recipeId === null ? [] : [e.recipeId])))]
+  const recipes = await Promise.all(
+    recipeIds.map((recipeId) =>
+      api.getRecipe(recipeId, request.signal).catch((error) => {
+        // Deleted between loading the plan and now: show that meal without ingredients.
+        if (error instanceof api.ApiError && error.status === 404) return null
+        throw error
+      }),
+    ),
+  )
+  const recipesById = new Map(recipes.flatMap((r) => (r ? [[r.id, r] as const] : [])))
+
+  return { plan, recipesById }
+}
+
 function planNotFound() {
   return data('Plan not found', { status: 404 })
 }

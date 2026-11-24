@@ -31,6 +31,9 @@ export default function PlanDetail() {
           </p>
         </div>
         <div className="row">
+          <Link to="ingredients" className="button primary">
+            Ingredients
+          </Link>
           <button type="button" className="button" onClick={() => setEditingDates((v) => !v)} aria-expanded={editingDates}>
             Change dates
           </button>
