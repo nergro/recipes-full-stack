@@ -45,7 +45,12 @@ export default function EntryDialog({ startDate, days, recipes, target, onClose 
 
   useEffect(() => {
     const dialog = dialogRef.current
-    if (dialog && !dialog.open) dialog.showModal()
+    if (dialog && !dialog.open) {
+      dialog.showModal()
+      // showModal focuses the first control; start on the title instead, so no field is
+      // active and a phone doesn't open its keyboard until you tap a field.
+      dialog.querySelector<HTMLElement>('#entry-dialog-title')?.focus()
+    }
   }, [])
 
   // Saved: the page's loader has reloaded the plan, so the dialog can go.
@@ -90,7 +95,9 @@ export default function EntryDialog({ startDate, days, recipes, target, onClose 
         <input type="hidden" name="intent" value={entry ? 'update-entry' : 'add-entry'} />
         {entry && <input type="hidden" name="entryId" value={entry.id} />}
 
-        <h2 id="entry-dialog-title">{heading}</h2>
+        <h2 id="entry-dialog-title" tabIndex={-1}>
+          {heading}
+        </h2>
 
         <div className="segmented" role="radiogroup" aria-label="What to eat">
           <label>
@@ -114,7 +121,6 @@ export default function EntryDialog({ startDate, days, recipes, target, onClose 
               value={query}
               onChange={(e) => setQuery(e.currentTarget.value)}
               autoComplete="off"
-              autoFocus={!entry}
             />
             {recipes.length === 0 ? (
               <p className="hint">No recipes yet. Use “Link or text” instead.</p>

@@ -713,6 +713,9 @@ main.container {
 
 .field {
   display: grid;
+  /* minmax(0, …): let inputs shrink. With the default (auto) the column grows to the control's
+     built-in minimum width, which pushes the date input over its neighbour on iPhone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
   margin: 0;
@@ -954,27 +957,59 @@ main.container {
 }
 
 .new-plan-form .field {
-  width: 170px;
+  flex: 1 1 150px;
+  max-width: 220px;
 }
 
 .new-plan-form .field.days {
-  width: 90px;
+  flex: 0 0 90px;
 }
 
 .new-plan-form .field.copy-from {
   flex-basis: 100%;
-  width: auto;
+  max-width: none;
 }
 
+/* Every single-line control has the same height, whatever the browser's own sizing. */
+.field input:not([type='file'], [type='checkbox'], [type='radio']),
+.field select {
+  height: 46px;
+  min-width: 0;
+  padding-block: 0;
+}
+
+/* Safari (iOS especially) gives date inputs a native min width and centred text. */
+.field input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  line-height: 44px; /* centres the date text vertically (46px minus the border) */
+}
+
+.field input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* Our own select look (the native one differs per browser), with a chevron in theme colour. */
 .field select {
   width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
+  padding: 0 36px 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-small);
-  background: var(--surface);
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 19px) 50%,
+    calc(100% - 14px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
   color: var(--text);
   font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
 }
 
 .field select:focus {
@@ -984,8 +1019,9 @@ main.container {
 }
 
 /* Line the button up with the inputs, not the labels. */
+/* Bottom-aligned with the inputs when it fits on their line; no gap when it wraps on a phone. */
 .new-plan-form > .button {
-  margin-top: 30px;
+  align-self: flex-end;
 }
 
 .new-plan-form .form-error,
@@ -1471,6 +1507,10 @@ a.entry-title:hover {
 
 .confirm-dialog::backdrop {
   background: rgb(30 20 10 / 0.45);
+}
+
+#entry-dialog-title:focus {
+  outline: none;
 }
 
 @keyframes confirm-in {
