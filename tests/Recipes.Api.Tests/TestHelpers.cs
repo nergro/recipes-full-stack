@@ -47,6 +47,27 @@ public static class TestHelpers
         return recipe;
     }
 
+    public static async Task<PlanResponse> CreatePlanAsync(this HttpClient client, DateOnly startDate, int days = 7)
+    {
+        var response = await client.PostAsJsonAsync("/api/plans", new { startDate, days });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var plan = await response.Content.ReadFromJsonAsync<PlanResponse>();
+        Assert.NotNull(plan);
+        return plan;
+    }
+
+    // entry is an anonymous object, e.g. new { dayIndex = 0, slot = "Dinner", title = "Šaltekai", portions = 4 }
+    public static async Task<PlanEntryResponse> AddEntryAsync(this HttpClient client, int planId, object entry)
+    {
+        var response = await client.PostAsJsonAsync($"/api/plans/{planId}/entries", entry);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var created = await response.Content.ReadFromJsonAsync<PlanEntryResponse>();
+        Assert.NotNull(created);
+        return created;
+    }
+
     public static Task<HttpResponseMessage> UploadPhotoAsync(
         this HttpClient client,
         int recipeId,

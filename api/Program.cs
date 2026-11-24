@@ -112,6 +112,7 @@ app.MapGet("/api/health", () => TypedResults.Ok(new { status = "ok" })).AllowAno
 
 app.MapAuthEndpoints();
 app.MapRecipeEndpoints();
+app.MapPlanEndpoints();
 
 var contentTypes = new FileExtensionContentTypeProvider();
 app.MapGet("/photos/{fileName}", Results<PhysicalFileHttpResult, NotFound> (string fileName) =>
