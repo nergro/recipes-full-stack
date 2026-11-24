@@ -145,9 +145,14 @@ function MealIngredients({ entry, recipe, startDate, have, onToggle }: MealIngre
           </ul>
         </>
       ) : entry.url ? (
-        <a href={entry.url} target="_blank" rel="noreferrer" className="ingredient-link">
-          {hostname(entry.url)} ↗
-        </a>
+        <div className="ingredient-link-row">
+          <a href={entry.url} target="_blank" rel="noreferrer" className="ingredient-link">
+            {hostname(entry.url)} ↗
+          </a>
+          <Link to={`/recipes/new?${new URLSearchParams({ url: entry.url })}`} className="button small">
+            Import to my recipes
+          </Link>
+        </div>
       ) : (
         <p className="muted">No recipe: add what you need yourself.</p>
       )}

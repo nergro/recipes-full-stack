@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Form, Link, useActionData, useNavigation } from 'react-router'
-import { MAX_SERVINGS, MIN_SERVINGS, type Recipe, type TagCount } from '../api.ts'
-
-// New recipes start at 4 servings: 2 people, 2 meals (dinner + leftovers), the usual batch.
-const NEW_RECIPE_SERVINGS = 4
+import { MAX_SERVINGS, MIN_SERVINGS, type Recipe, type RecipeDraft, type TagCount } from '../api.ts'
 import { parseTags, type FormActionData } from '../data.ts'
 import PhotoField from './PhotoField.tsx'
 
+// New recipes start at 4 servings: 2 people, 2 meals (dinner + leftovers), the usual batch.
+const NEW_RECIPE_SERVINGS = 4
+
 type Props = {
   recipe?: Recipe
+  /** An imported recipe (new recipes only): fills the form, nothing is saved yet. */
+  draft?: RecipeDraft | null
   allTags: TagCount[]
   cancelTo: string
   initialPhotoError?: string
 }
 
 // Used by both "New recipe" and "Edit recipe". Posts to the route's action (see data.ts).
-export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoError }: Props) {
+export default function RecipeForm({ recipe, draft, allTags, cancelTo, initialPhotoError }: Props) {
+  const initial = recipe ?? draft ?? undefined
   const actionData = useActionData<FormActionData>()
   const errors = actionData?.errors ?? {}
   const navigation = useNavigation()
@@ -25,6 +28,7 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
   const [tags, setTags] = useState(recipe?.tags.join(', ') ?? '')
   const chosen = parseTags(tags).map((t) => t.toLowerCase())
   const suggestions = allTags.filter((t) => !chosen.includes(t.tag)).slice(0, 12)
+  const siteSuggestions = (draft?.suggestedTags ?? []).filter((t) => !chosen.includes(t))
 
   function addTag(tag: string) {
     setTags((current) => [...parseTags(current), tag].join(', '))
@@ -48,16 +52,21 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
           <input
             id="title"
             name="title"
-            defaultValue={recipe?.title}
+            defaultValue={initial?.title}
             required
             maxLength={200}
-            autoFocus={!recipe}
+            autoFocus={!initial}
             aria-invalid={errors.title ? true : undefined}
             aria-describedby={errors.title ? 'title-error' : undefined}
           />
         </Field>
 
-        <Field id="servings" label="Servings" hint="Optional." error={errors.servings}>
+        <Field
+          id="servings"
+          label="Servings"
+          hint={draft?.servings ? `The site says ${draft.servings}. Set how many portions it makes for you.` : 'Optional.'}
+          error={errors.servings}
+        >
           <input
             id="servings"
             name="servings"
@@ -66,7 +75,7 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
             min={MIN_SERVINGS}
             max={MAX_SERVINGS}
             step={1}
-            defaultValue={recipe ? (recipe.servings ?? '') : NEW_RECIPE_SERVINGS}
+            defaultValue={recipe ? (recipe.servings ?? '') : (draft?.servings ?? NEW_RECIPE_SERVINGS)}
             placeholder={String(NEW_RECIPE_SERVINGS)}
             aria-invalid={errors.servings ? true : undefined}
             aria-describedby={errors.servings ? 'servings-hint servings-error' : 'servings-hint'}
@@ -80,7 +89,7 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
             id="ingredients"
             name="ingredients"
             rows={9}
-            defaultValue={recipe?.ingredients.join('\n')}
+            defaultValue={initial?.ingredients.join('\n')}
             placeholder={'500 g beetroot\n1 l kefir\n2 cucumbers'}
             required
             aria-invalid={errors.ingredients ? true : undefined}
@@ -93,7 +102,7 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
             id="steps"
             name="steps"
             rows={9}
-            defaultValue={recipe?.steps.join('\n')}
+            defaultValue={initial?.steps.join('\n')}
             placeholder={'Boil the beetroot.\nGrate it and mix with kefir.'}
             aria-invalid={errors.steps ? true : undefined}
             aria-describedby={errors.steps ? 'steps-hint steps-error' : 'steps-hint'}
@@ -112,6 +121,16 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
           aria-invalid={errors.tags ? true : undefined}
           aria-describedby={errors.tags ? 'tags-hint tags-error' : 'tags-hint'}
         />
+        {siteSuggestions.length > 0 && (
+          <div className="tag-suggestions">
+            <span className="muted">From the site:</span>
+            {siteSuggestions.map((t) => (
+              <button key={t} type="button" className="chip" onClick={() => addTag(t)}>
+                + {t}
+              </button>
+            ))}
+          </div>
+        )}
         {suggestions.length > 0 && (
           <div className="tag-suggestions">
             <span className="muted">Add:</span>
@@ -124,8 +143,23 @@ export default function RecipeForm({ recipe, allTags, cancelTo, initialPhotoErro
         )}
       </Field>
 
+      <Field id="sourceUrl" label="Source link" hint="Optional. Where the recipe comes from." error={errors.sourceUrl}>
+        <input
+          id="sourceUrl"
+          name="sourceUrl"
+          type="url"
+          inputMode="url"
+          maxLength={2000}
+          defaultValue={recipe?.sourceUrl ?? draft?.sourceUrl ?? ''}
+          placeholder="https://www.lamaistas.lt/receptas/…"
+          aria-invalid={errors.sourceUrl ? true : undefined}
+          aria-describedby={errors.sourceUrl ? 'sourceUrl-hint sourceUrl-error' : 'sourceUrl-hint'}
+        />
+      </Field>
+
       <PhotoField
         currentUrl={recipe?.photoUrl ?? null}
+        importedUrl={draft?.imageUrl ?? null}
         error={actionData ? errors.photo : initialPhotoError}
       />
 

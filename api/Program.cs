@@ -22,6 +22,8 @@ var dataDir = Path.GetFullPath(builder.Configuration["DataDir"] ?? "data", build
 var photosPath = Path.Combine(dataDir, "photos");
 Directory.CreateDirectory(photosPath);
 builder.Services.AddSingleton(new PhotoStorage(photosPath));
+builder.Services.AddHttpClient<WebFetcher>(WebFetcher.Configure)
+    .ConfigurePrimaryHttpMessageHandler(WebFetcher.CreateHandler);
 
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<RecipesDb>(o => o.UseSqlite($"Data Source={Path.Combine(dataDir, "recipes.db")}"));

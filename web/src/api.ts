@@ -20,6 +20,7 @@ export type Recipe = {
   updatedAt: string
   photoUrl: string | null
   servings: number | null
+  sourceUrl: string | null // the page it was imported from
 }
 
 export type TagCount = { tag: string; count: number }
@@ -30,6 +31,18 @@ export type RecipeInput = {
   steps: string[]
   tags: string[]
   servings: number | null
+  sourceUrl: string | null
+}
+
+/** A recipe read from another website, not saved yet (C# RecipeDraft). */
+export type RecipeDraft = {
+  title: string
+  ingredients: string[]
+  steps: string[]
+  servings: number | null
+  suggestedTags: string[] // the site's categories, offered as tags
+  imageUrl: string | null
+  sourceUrl: string
 }
 
 // Same range as [Range(1, 100)] on RecipeInput.Servings.
@@ -39,6 +52,7 @@ export const MAX_SERVINGS = 100
 // ASP.NET Core error body (ProblemDetails / ValidationProblemDetails).
 export type ProblemDetails = {
   title?: string
+  detail?: string
   status?: number
   errors?: Record<string, string[]>
 }
@@ -134,6 +148,16 @@ export function uploadPhoto(id: number, file: File) {
   body.append('file', file) // must match the IFormFile parameter name
   // No Content-Type header: the browser sets multipart/form-data with the boundary.
   return request<Recipe>(`/recipes/${id}/photo`, { method: 'POST', body })
+}
+
+// Reads the recipe data on another site's page. Nothing is saved.
+export function importRecipe(url: string, signal?: AbortSignal) {
+  return request<RecipeDraft>('/recipes/import', { ...sendJson('POST', { url }), signal })
+}
+
+// The server downloads the image (the browser can't, other sites don't allow it).
+export function photoFromUrl(id: number, url: string) {
+  return request<Recipe>(`/recipes/${id}/photo-from-url`, sendJson('POST', { url }))
 }
 
 export function deletePhoto(id: number) {

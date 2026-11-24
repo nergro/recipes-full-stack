@@ -85,8 +85,24 @@ export async function recipeLoader({ params, request }: LoaderFunctionArgs) {
   return { recipe: await loadRecipe(params.id, request.signal) }
 }
 
+// /recipes/new?url=… imports that page first and fills the form with what it found.
 export async function newRecipeLoader({ request }: LoaderFunctionArgs) {
-  return { tags: await api.listTags(request.signal) }
+  const url = new URL(request.url).searchParams.get('url')?.trim() ?? ''
+  const [tags, imported] = await Promise.all([api.listTags(request.signal), url ? importDraft(url, request.signal) : null])
+  return { tags, url, draft: imported?.draft ?? null, importError: imported?.error ?? null }
+}
+
+async function importDraft(url: string, signal: AbortSignal): Promise<{ draft?: api.RecipeDraft; error?: string }> {
+  try {
+    return { draft: await api.importRecipe(url, signal) }
+  } catch (error) {
+    // 400 bad link, 422 no recipe data, 502 the site failed: all have a message for the user.
+    if (error instanceof api.ApiError && [400, 422, 502].includes(error.status)) {
+      const problem = error.problem
+      return { error: problem?.errors?.Url?.join(' ') ?? problem?.detail ?? problem?.title ?? 'The import failed.' }
+    }
+    throw error
+  }
 }
 
 export async function editRecipeLoader({ params, request }: LoaderFunctionArgs) {
@@ -124,7 +140,7 @@ export async function deleteRecipeAction({ params }: ActionFunctionArgs) {
   return redirect('/')
 }
 
-export type FormField = 'title' | 'servings' | 'ingredients' | 'steps' | 'tags' | 'photo' | 'form'
+export type FormField = 'title' | 'servings' | 'ingredients' | 'steps' | 'tags' | 'sourceUrl' | 'photo' | 'form'
 export type FormErrors = Partial<Record<FormField, string>>
 export type FormActionData = { errors: FormErrors }
 
@@ -143,6 +159,7 @@ async function saveRecipe(request: Request, id?: number): Promise<FormActionData
   const photoEntry = form.get('photo')
   const photo = photoEntry instanceof File && photoEntry.name !== '' ? photoEntry : null
   const removePhoto = form.get('removePhoto') === 'true'
+  const importPhotoUrl = String(form.get('importPhotoUrl') ?? '') // the imported recipe's photo
 
   // Check everything first, so a bad photo doesn't leave a half-saved recipe.
   const errors: FormErrors = {}
@@ -151,6 +168,9 @@ async function saveRecipe(request: Request, id?: number): Promise<FormActionData
     errors.servings = `Servings must be a whole number from ${api.MIN_SERVINGS} to ${api.MAX_SERVINGS}.`
   }
   if (input.ingredients.length === 0) errors.ingredients = 'Add at least one ingredient.'
+  if (input.sourceUrl !== null && !/^https?:\/\/\S+$/i.test(input.sourceUrl)) {
+    errors.sourceUrl = 'Use a full web address starting with https://.'
+  }
   const photoProblem = photo && api.checkPhoto(photo)
   if (photoProblem) errors.photo = photoProblem
   if (Object.keys(errors).length > 0) return { errors }
@@ -166,6 +186,7 @@ async function saveRecipe(request: Request, id?: number): Promise<FormActionData
 
   try {
     if (photo) await api.uploadPhoto(recipe.id, photo)
+    else if (importPhotoUrl) await api.photoFromUrl(recipe.id, importPhotoUrl)
     else if (removePhoto && recipe.photoUrl) await api.deletePhoto(recipe.id)
   } catch (error) {
     // The recipe itself is saved. A new recipe now exists, so continue on its edit page
@@ -190,6 +211,7 @@ function readRecipeInput(form: FormData): api.RecipeInput {
     steps: lines('steps'),
     tags: parseTags(text('tags')),
     servings: parseServings(text('servings')),
+    sourceUrl: text('sourceUrl').trim() || null,
   }
 }
 
@@ -213,7 +235,9 @@ const serverFieldToFormField: Record<string, FormField> = {
   ingredients: 'ingredients',
   steps: 'steps',
   tags: 'tags',
+  sourceurl: 'sourceUrl',
   file: 'photo',
+  url: 'photo', // photo-from-url
 }
 
 function toFormErrors(error: api.ApiError): FormErrors {
@@ -230,7 +254,8 @@ function toFormErrors(error: api.ApiError): FormErrors {
 
 function photoErrorMessage(error: unknown): string {
   if (error instanceof api.ApiError) {
-    return error.problem?.errors?.file?.join(' ') ?? error.message
+    const problem = error.problem
+    return problem?.errors?.file?.join(' ') ?? problem?.errors?.Url?.join(' ') ?? problem?.detail ?? error.message
   }
   return 'the server could not be reached.'
 }

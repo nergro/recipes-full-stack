@@ -17,6 +17,8 @@ public class RecipesDb(DbContextOptions<RecipesDb> options) : DbContext(options)
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        builder.Entity<Recipe>().Property(r => r.SourceUrl).HasMaxLength(2000);
+
         builder.Entity<PlanEntry>(entry =>
         {
             entry.Property(e => e.Slot).HasConversion<string>().HasMaxLength(10);

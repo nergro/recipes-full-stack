@@ -140,6 +140,10 @@ namespace Recipes.Api.Migrations
                     b.Property<int?>("Servings")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
                     b.PrimitiveCollection<string>("Steps")
                         .IsRequired()
                         .HasColumnType("TEXT");

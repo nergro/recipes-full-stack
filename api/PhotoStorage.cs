@@ -23,6 +23,14 @@ public class PhotoStorage(string directory)
         return fileName;
     }
 
+    // For photos downloaded from another site (recipe import). contentType must be IsSupported.
+    public async Task<string> SaveAsync(byte[] bytes, string contentType, CancellationToken ct)
+    {
+        var fileName = Guid.NewGuid().ToString() + Extensions[contentType];
+        await File.WriteAllBytesAsync(Path.Combine(directory, fileName), bytes, ct);
+        return fileName;
+    }
+
     public void Delete(string? fileName)
     {
         if (string.IsNullOrEmpty(fileName))

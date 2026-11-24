@@ -57,7 +57,15 @@ export const router = createBrowserRouter([
         ErrorBoundary: ErrorPage,
         children: [
           { index: true, loader: recipeListLoader, Component: RecipeList },
-          { path: 'recipes/new', loader: newRecipeLoader, action: newRecipeAction, Component: NewRecipe },
+          {
+            path: 'recipes/new',
+            loader: newRecipeLoader,
+            action: newRecipeAction,
+            Component: NewRecipe,
+            // After a failed save, don't load (and import) the page again: the form keeps what was typed.
+            shouldRevalidate: ({ formMethod, defaultShouldRevalidate }) =>
+              formMethod?.toUpperCase() === 'POST' ? false : defaultShouldRevalidate,
+          },
           { path: 'recipes/:id', loader: recipeLoader, action: deleteRecipeAction, Component: RecipeDetail },
           { path: 'recipes/:id/edit', loader: editRecipeLoader, action: editRecipeAction, Component: EditRecipe },
           { path: 'plan', loader: currentPlanLoader }, // redirects to this week's plan

@@ -157,7 +157,8 @@ Data needed: `Locked` on `PlanEntry`, and `Favourite` on `Recipe`.
 ### Phase 5: later ideas
 
 - AI help parsing ingredient lines the rule-based parser can't read.
-- Import a recipe from a URL (for example lamaistas.lt) instead of typing it in.
+- ~~Import a recipe from a URL~~: ✅ done without AI (24 Nov 2026). It reads the schema.org recipe data
+  that sites like lamaistas.lt embed (`api/RecipeImporter.cs`). AI could still help with pages that lack it.
 - "Use up what's in the fridge": suggest recipes from the ingredients you have.
 - A setting for household size, instead of the `PEOPLE = 2` constant.
 - An "Add to plan" button on the recipe page.

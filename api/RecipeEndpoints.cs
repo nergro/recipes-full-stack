@@ -40,8 +40,13 @@ public static class RecipeEndpoints
             return recipe is null ? TypedResults.NotFound() : TypedResults.Ok(RecipeResponse.From(recipe));
         });
 
-        group.MapPost("/", async Task<Created<RecipeResponse>> (RecipeInput input, RecipesDb db) =>
+        group.MapPost("/", async Task<Results<Created<RecipeResponse>, ValidationProblem>> (RecipeInput input, RecipesDb db) =>
             {
+                if (!TryCleanSourceUrl(input.SourceUrl, out var sourceUrl))
+                {
+                    return InvalidSourceUrl();
+                }
+
                 var now = DateTime.UtcNow;
                 var newRecipe = new Recipe
                 {
@@ -52,6 +57,7 @@ public static class RecipeEndpoints
                     Steps = CleanSteps(input.Steps),
                     Tags = CleanTags(input.Tags),
                     Servings = input.Servings,
+                    SourceUrl = sourceUrl,
                 };
                 newRecipe.RefreshSearchText();
 
@@ -63,12 +69,16 @@ public static class RecipeEndpoints
             .ProducesValidationProblem();
 
         group.MapPut("/{id:int}",
-                async Task<Results<Ok<RecipeResponse>, NotFound>> (int id, RecipeInput input, RecipesDb db) =>
+                async Task<Results<Ok<RecipeResponse>, NotFound, ValidationProblem>> (int id, RecipeInput input, RecipesDb db) =>
                 {
                     var recipe = await db.Recipes.FindAsync(id);
                     if (recipe is null)
                     {
                         return TypedResults.NotFound();
+                    }
+                    if (!TryCleanSourceUrl(input.SourceUrl, out var sourceUrl))
+                    {
+                        return InvalidSourceUrl();
                     }
 
                     recipe.Title = input.Title;
@@ -77,6 +87,7 @@ public static class RecipeEndpoints
                     recipe.Steps = CleanSteps(input.Steps);
                     recipe.Tags = CleanTags(input.Tags);
                     recipe.Servings = input.Servings;
+                    recipe.SourceUrl = sourceUrl;
                     recipe.RefreshSearchText();
 
                     await db.SaveChangesAsync();
@@ -160,6 +171,85 @@ public static class RecipeEndpoints
                 return TypedResults.Ok(RecipeResponse.From(recipe));
             });
 
+        // ---------- Import from another website ----------
+
+        // Reads the page's recipe data and returns a draft. Nothing is saved: the user checks it
+        // in the form first.
+        group.MapPost("/import", async Task<Results<Ok<RecipeDraft>, ValidationProblem, ProblemHttpResult>> (
+                ImportRequest input, WebFetcher web, CancellationToken ct, ILogger<Program> logger) =>
+            {
+                if (WebFetcher.ParseWebUrl(input.Url) is not { } url)
+                {
+                    return InvalidUrl("Paste a full link, starting with https://.");
+                }
+
+                WebContent page;
+                try
+                {
+                    page = await web.GetAsync(url, "text/html,application/xhtml+xml", WebFetcher.MaxPageBytes, ct);
+                }
+                catch (WebFetchException e)
+                {
+                    logger.LogInformation("Import of {Url} failed: {Reason}", url, e.Message);
+                    return TypedResults.Problem(e.Message, statusCode: StatusCodes.Status502BadGateway,
+                        title: "Couldn't load the page");
+                }
+
+                var draft = RecipeImporter.Parse(page.Text(), page.Url);
+                if (draft is null)
+                {
+                    return TypedResults.Problem(
+                        "This page doesn't include recipe data the app can read. Add the recipe by hand, or plan it as a link.",
+                        statusCode: StatusCodes.Status422UnprocessableEntity,
+                        title: "No recipe found on that page");
+                }
+
+                logger.LogInformation("Imported {Title} from {Url}", draft.Title, page.Url);
+                return TypedResults.Ok(draft);
+            })
+            .ProducesValidationProblem();
+
+        // Downloads a photo from another site (the imported recipe's image) as the recipe's photo.
+        group.MapPost("/{id:int}/photo-from-url",
+                async Task<Results<Ok<RecipeResponse>, NotFound, ValidationProblem, ProblemHttpResult>> (
+                    int id, ImportRequest input, RecipesDb db, PhotoStorage photos, WebFetcher web, CancellationToken ct) =>
+                {
+                    var recipe = await db.Recipes.FindAsync(id, ct);
+                    if (recipe is null)
+                    {
+                        return TypedResults.NotFound();
+                    }
+                    if (WebFetcher.ParseWebUrl(input.Url) is not { } url)
+                    {
+                        return InvalidUrl("That isn't a web address.");
+                    }
+
+                    WebContent image;
+                    try
+                    {
+                        image = await web.GetAsync(url, "image/webp,image/jpeg,image/png", PhotoStorage.MaxBytes, ct);
+                    }
+                    catch (WebFetchException e)
+                    {
+                        return TypedResults.Problem(e.Message, statusCode: StatusCodes.Status502BadGateway,
+                            title: "Couldn't download the photo");
+                    }
+
+                    if (image.MediaType is not { } type || !PhotoStorage.IsSupported(type) || image.Body.Length == 0)
+                    {
+                        return InvalidUrl("The site's photo isn't a JPEG, PNG or WebP image.");
+                    }
+
+                    var oldFileName = recipe.PhotoFileName;
+                    recipe.PhotoFileName = await photos.SaveAsync(image.Body, type, ct);
+                    recipe.UpdatedAt = DateTime.UtcNow;
+                    await db.SaveChangesAsync(ct);
+                    photos.Delete(oldFileName);
+
+                    return TypedResults.Ok(RecipeResponse.From(recipe));
+                })
+            .ProducesValidationProblem();
+
         group.MapGet("/tags", async (RecipesDb db) =>
         {
             var tagLists = await db.Recipes.Select(r => r.Tags).ToListAsync(); // runs SQL
@@ -175,6 +265,24 @@ public static class RecipeEndpoints
             return TypedResults.Ok(tags);
         });
     }
+
+    // Empty = no source. Otherwise it must be a web link (it's shown as a clickable link).
+    static bool TryCleanSourceUrl(string? value, out string? sourceUrl)
+    {
+        sourceUrl = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        return sourceUrl is null
+            || (Uri.TryCreate(sourceUrl, UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
+    }
+
+    static ValidationProblem InvalidSourceUrl() =>
+        TypedResults.ValidationProblem(new Dictionary<string, string[]>
+        {
+            [nameof(RecipeInput.SourceUrl)] = ["Use a full web address starting with http:// or https://."],
+        });
+
+    static ValidationProblem InvalidUrl(string message) =>
+        TypedResults.ValidationProblem(new Dictionary<string, string[]> { [nameof(ImportRequest.Url)] = [message] });
 
     static List<string> CleanSteps(List<string>? strings)
     {

@@ -34,6 +34,14 @@ export default function RecipeDetail() {
           <p className="recipe-meta">
             Added {formatDate(recipe.createdAt)}
             {recipe.updatedAt !== recipe.createdAt && <> · Updated {timeAgo(recipe.updatedAt)}</>}
+            {recipe.sourceUrl && (
+              <>
+                {' · '}
+                <a href={recipe.sourceUrl} target="_blank" rel="noreferrer">
+                  {sourceName(recipe.sourceUrl)} ↗
+                </a>
+              </>
+            )}
           </p>
         </div>
 
@@ -101,4 +109,13 @@ export default function RecipeDetail() {
       </div>
     </article>
   )
+}
+
+// "lamaistas.lt" for the source link.
+function sourceName(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return 'Source'
+  }
 }
