@@ -36,7 +36,7 @@ The target workflow:
 |---|---|---|---|
 | 1 | Plan page with manual entries and automatic leftovers | iPhone Notes | ✅ Done |
 | 2 | Ingredients overview: every meal's ingredients on one page | Copying into Reminders by hand | ✅ Done |
-| 3 | One-click **Suggest** with lock and reroll | The "less time planning" goal | |
+| 3 | One-click **Suggest** with keep and swap | The "less time planning" goal | ✅ Done |
 | 4 | Maybe later: automatic shopping list (parser, scaling, staples, shop mode) | Reminders | On hold |
 | 5 | Optional AI help | Nice to have | Later |
 
@@ -124,22 +124,69 @@ Data model sketch:
 ShoppingItem  Id, MealPlanId, Name, Quantity?, Unit?, Checked, Hidden, SourceEntryIds, IsManual
 ```
 
-### Phase 3: one-click Suggest
+### Phase 3: one-click Suggest ✅
 
-A rule-based suggester. AI isn't needed for this.
+A rule-based suggester, no AI. Built 24 Nov 2026.
 
-- **Pick N recipes** for the plan's empty dinners.
-- **Skip recipes cooked in the last 2 to 3 weeks**, using past plans as the history. This
-  is the biggest win for variety.
-- **Vary the main protein** with tags (vištiena, kiauliena, jautiena, žuvis, vegetariška):
-  no three pork dishes in a row.
-- **Optional weighting:** a ⭐ favourite flag on recipes, or a "cooked often" count.
-- **Editing loop:** 🔒 lock an entry, 🔄 re-roll just that one, and pressing **Suggest**
-  again refills only unlocked entries. This lock-and-reroll loop is what turns
-  30 minutes of thinking into 2 minutes.
-- **Respect notes:** for example, skip slots that already have entries.
+- **Suggest dinners** (a panel above the days, hidden on past plans) fills every *empty* dinner:
+  - empty = no meal, no leftovers arriving there, and **no note** (a note on a dinner usually
+    means something special, so it's left for us)
+  - each suggestion is 4 portions with leftovers for the next day's lunch, unless that lunch is
+    already planned or falls outside the plan (then 2 portions, no leftovers)
+- **How recipes are picked**, most important rule first. Each rule gives way when following it
+  would leave nothing to pick:
+  1. never a recipe that's already in the plan
+  2. prefer recipes not in another plan within **21 days** (before or after this plan)
+  3. vary the main protein: not the same as the day before or after, and at most 2 of one
+     protein per plan. The protein is read from the title and tags (vištiena, kiauliena,
+     jautiena, žuvis, aviena, vegetariška and a few related words; `MealSuggester.Proteins`)
+  4. ⭐ favourites are 3 times as likely
+  - desserts, baking, breakfasts and drinks are never suggested (words like pyragas, tortas,
+    pusryčiai in the title or tags)
+- **Editing loop:** suggested meals have a dashed outline and two buttons:
+  - **Swap**: another recipe for that day, by the same rules; portions and leftovers stay
+  - **Keep**: it becomes a normal meal
+  - **Suggest again** replaces every suggestion that wasn't kept, and picks the replaced
+    recipes only as a last resort. **Keep all** keeps everything.
+  - meals added or edited by hand are never replaced (editing a suggestion keeps it)
+- **Favourites:** a star button on the recipe page; starred recipes show a star on their card.
 
-Data needed: `Locked` on `PlanEntry`, and `Favourite` on `Recipe`.
+We swapped the original "🔒 lock" idea for "suggested until kept": one flag
+(`PlanEntry.Suggested`), and nothing to do for meals you add yourself.
+
+Code: `api/MealSuggester.cs` (the rules), `MapSuggestEndpoints` in `api/PlanEndpoints.cs`
+(`POST /api/plans/{id}/suggest`, `…/entries/{entryId}/reroll`, `…/entries/{entryId}/keep`,
+`/api/plans/{id}/keep`), `PUT /api/recipes/{id}/favourite`, `SuggestPanel` and
+`SuggestionActions` in `web/src/routes/PlanDetail.tsx`.
+
+Ideas for later: suggest lunches too, a "quick" tag for busy days, prefer recipes with
+servings set, and "cooked N times" in the weighting.
+
+### Extra: new recipe ideas from lamaistas.lt ✅
+
+Added 24 Nov 2026, next to Suggest, for when we want something new instead of our usual recipes.
+
+- **Fetch ideas** (under the Suggest panel) shows 12 recipe cards (photo + title) in a row you
+  swipe sideways. Tapping a card opens the recipe on lamaistas.lt. **Fetch new ideas** gets
+  another handful.
+- **Where they come from:** one random listing page from each of two random dinner categories
+  (karšti patiekalai, troškiniai, apkepai, sriubos, sveiki receptai; `RecipeIdeas.Categories`).
+  The site has no recipe feed, so the app reads the listing cards. It asks like the site's
+  own "Rodyti daugiau receptų" button (`X-Requested-With: XMLHttpRequest`), which returns
+  only that page's cards. Each page is cached for a day, so the site is barely touched.
+- **Filtered:** recipes already imported (matched by source link) and desserts or drinks
+  (the same word list as Suggest). Meats this plan has least of come first.
+- **Add to plan:** pick a dinner (free ones, or one with an unkept suggestion, which it
+  replaces). The import form opens with the recipe filled in. **Create recipe** saves it,
+  puts it into that dinner with leftovers for the next lunch, and returns to the plan.
+- Nothing is saved while browsing. The last ideas are kept for the browser tab, so they're
+  still there after importing one.
+- **If lamaistas changes its page layout**, the parser finds nothing and the slider shows an
+  error; nothing else breaks. Fix `RecipeIdeas.ParseListing` (there's a test with the card markup).
+
+Code: `api/RecipeIdeas.cs`, `MapIdeaEndpoints` in `api/PlanEndpoints.cs`
+(`GET /api/plans/{id}/ideas`, `POST /api/plans/{id}/dinners`), `web/src/components/RecipeIdeas.tsx`,
+the placement part of `newRecipeLoader` and `saveRecipe` in `web/src/data.ts`.
 
 ### Phase 4: a list you can trust (on hold, goes with the automatic shopping list)
 

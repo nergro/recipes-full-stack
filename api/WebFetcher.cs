@@ -68,10 +68,13 @@ public class WebFetcher(HttpClient http)
         return web && uri.IsDefaultPort && uri.UserInfo == "" ? uri : null;
     }
 
-    public async Task<WebContent> GetAsync(Uri url, string accept, long maxBytes, CancellationToken ct)
+    /// <param name="headers">Extra request headers, for sites that need them.</param>
+    public async Task<WebContent> GetAsync(Uri url, string accept, long maxBytes, CancellationToken ct,
+        Action<HttpRequestHeaders>? headers = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Accept.ParseAdd(accept);
+        headers?.Invoke(request.Headers);
 
         HttpResponseMessage response;
         try

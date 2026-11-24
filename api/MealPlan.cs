@@ -58,6 +58,10 @@ public class PlanEntry
     // Where the leftovers get eaten (both null = no leftovers). Must be a later meal in the same plan.
     public int? LeftoversDayIndex { get; set; }
     public MealSlot? LeftoversSlot { get; set; }
+
+    // Picked by Suggest and not kept yet: Suggest again, or swapping it, may replace it.
+    // Meals you add, edit or keep yourself are never replaced.
+    public bool Suggested { get; set; }
 }
 
 public record PlanInput([Required] DateOnly? StartDate, [Range(1, MealPlan.MaxDays)] int Days);
@@ -110,10 +114,16 @@ public record PlanResponse(int Id, DateOnly StartDate, int Days, DateTime Create
 // Title, PhotoUrl and RecipeServings come from the linked recipe when there is one,
 // so renaming a recipe shows up in plans too.
 public record PlanEntryResponse(int Id, int DayIndex, MealSlot Slot, int? RecipeId, string Title, string? Url,
-    int Portions, int? LeftoversDayIndex, MealSlot? LeftoversSlot, string? PhotoUrl, int? RecipeServings)
+    int Portions, int? LeftoversDayIndex, MealSlot? LeftoversSlot, string? PhotoUrl, int? RecipeServings, bool Suggested)
 {
     public static PlanEntryResponse From(PlanEntry e) =>
         new(e.Id, e.DayIndex, e.Slot, e.RecipeId, e.Recipe?.Title ?? e.Title, e.Url, e.Portions,
             e.LeftoversDayIndex, e.LeftoversSlot,
-            RecipeExtensions.PhotoUrlFor(e.Recipe?.PhotoFileName), e.Recipe?.Servings);
+            RecipeExtensions.PhotoUrlFor(e.Recipe?.PhotoFileName), e.Recipe?.Servings, e.Suggested);
 }
+
+// Puts a recipe into the dinner on DayIndex (used after importing a recipe idea).
+public record PlaceDinnerInput([Range(0, MealPlan.MaxDays - 1)] int DayIndex, [Required] int? RecipeId);
+
+// Added: dinners Suggest filled. Unfilled: empty dinners it found no recipe for.
+public record SuggestResponse(int Added, int Unfilled);

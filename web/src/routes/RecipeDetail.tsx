@@ -1,4 +1,5 @@
-import { Form, Link, useLoaderData, useNavigation } from 'react-router'
+import { Form, Link, useFetcher, useLoaderData, useNavigation } from 'react-router'
+import { StarIcon } from '../components/Icons.tsx'
 import type { recipeLoader } from '../data.ts'
 import { formatDate, timeAgo } from '../format.ts'
 import { groupHeading } from '../ingredients.ts'
@@ -7,6 +8,10 @@ export default function RecipeDetail() {
   const { recipe } = useLoaderData<typeof recipeLoader>()
   const navigation = useNavigation()
   const deleting = navigation.state !== 'idle' && navigation.formData !== undefined
+  const favouriteFetcher = useFetcher()
+  // Show the new state straight away, while it saves.
+  const pendingFavourite = favouriteFetcher.formData?.get('favourite')
+  const favourite = pendingFavourite != null ? pendingFavourite === 'true' : recipe.favourite
 
   return (
     <article className="recipe">
@@ -46,6 +51,18 @@ export default function RecipeDetail() {
         </div>
 
         <div className="row">
+          <favouriteFetcher.Form method="post">
+            <input type="hidden" name="intent" value="favourite" />
+            <input type="hidden" name="favourite" value={String(!favourite)} />
+            <button
+              type="submit"
+              className={favourite ? 'button favourite-button on' : 'button favourite-button'}
+              aria-pressed={favourite}
+              title="Favourites are suggested more often in meal plans"
+            >
+              <StarIcon filled={favourite} /> {favourite ? 'Favourite' : 'Add to favourites'}
+            </button>
+          </favouriteFetcher.Form>
           <Link to="edit" className="button">
             Edit
           </Link>

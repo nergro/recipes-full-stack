@@ -2,10 +2,11 @@ import { Children, useCallback, useEffect, useState, type ReactNode } from 'reac
 import { Form, Link, useFetcher, useLoaderData, useNavigation, useSubmit } from 'react-router'
 import { MAX_NOTE_LENGTH, MAX_PLAN_DAYS, type MealSlot, type Plan, type PlanEntry } from '../api.ts'
 import { useConfirm } from '../components/useConfirm.tsx'
-import { CloseIcon, PencilIcon } from '../components/Icons.tsx'
+import { CheckIcon, CloseIcon, PencilIcon, SparkleIcon, SwapIcon } from '../components/Icons.tsx'
 import EntryDialog, { type EntryTarget } from '../components/EntryDialog.tsx'
 import PhotoPlaceholder from '../components/PhotoPlaceholder.tsx'
-import { addDays, describeMeal, formatDay, formatPlanRange, leftoversOf, planDays, type PlanDay } from '../plan.ts'
+import RecipeIdeas from '../components/RecipeIdeas.tsx'
+import { addDays, describeMeal, formatDay, formatPlanRange, leftoversOf, planDays, planEnd, type PlanDay } from '../plan.ts'
 import type { PlanActionData, planLoader } from '../planData.ts'
 
 export default function PlanDetail() {
@@ -47,6 +48,13 @@ export default function PlanDetail() {
 
       {editingDates && <PlanDatesForm plan={plan} onDone={() => setEditingDates(false)} />}
 
+      {planEnd(plan) > today && (
+        <>
+          <SuggestPanel plan={plan} />
+          <RecipeIdeas plan={plan} days={days} today={today} />
+        </>
+      )}
+
       <ol className="plan-days">
         {days.map((day) => (
           <DayCard
@@ -73,6 +81,59 @@ export default function PlanDetail() {
       )}
     </article>
   )
+}
+
+// One click fills the empty dinners; then swap or keep each suggestion.
+function SuggestPanel({ plan }: { plan: Plan }) {
+  const fetcher = useFetcher<PlanActionData>()
+  const busy = fetcher.state !== 'idle'
+  const intent = busy ? fetcher.formData?.get('intent') : null
+  const suggestedCount = plan.entries.filter((e) => e.suggested).length
+  // The last Suggest's outcome, until you start keeping meals (then the count no longer matches).
+  const last = fetcher.state === 'idle' && fetcher.data?.ok ? fetcher.data.suggested : undefined
+  const result = last && last.added === suggestedCount ? last : undefined
+  const error = fetcher.state === 'idle' && fetcher.data && !fetcher.data.ok ? Object.values(fetcher.data.errors)[0] : null
+
+  return (
+    <section className="panel suggest-panel" aria-labelledby="suggest-title">
+      <div className="suggest-text">
+        <h2 id="suggest-title">
+          {suggestedCount > 0
+            ? `${suggestedCount} suggested ${suggestedCount === 1 ? 'dinner' : 'dinners'}`
+            : 'Fill the empty dinners'}
+        </h2>
+        <p className="hint">
+          {suggestedCount > 0
+            ? 'Swap the ones you don’t fancy, then keep the rest. Suggest again replaces every dinner you haven’t kept.'
+            : 'Picks recipes you haven’t cooked in the last 3 weeks, with different meats and leftovers for the next day’s lunch. Dinners with a note are left for you.'}
+        </p>
+        {result && (
+          <p className="suggest-result" role="status">
+            {resultMessage(result)}
+          </p>
+        )}
+        {error && <p className="field-error">{error}</p>}
+      </div>
+      <fetcher.Form method="post" className="row suggest-buttons">
+        {suggestedCount > 0 && (
+          <button type="submit" name="intent" value="keep-all" className="button" disabled={busy}>
+            <CheckIcon /> {intent === 'keep-all' ? 'Keeping…' : 'Keep all'}
+          </button>
+        )}
+        <button type="submit" name="intent" value="suggest" className="button primary" disabled={busy}>
+          <SparkleIcon /> {intent === 'suggest' ? 'Suggesting…' : suggestedCount > 0 ? 'Suggest again' : 'Suggest dinners'}
+        </button>
+      </fetcher.Form>
+    </section>
+  )
+}
+
+function resultMessage({ added, unfilled }: { added: number; unfilled: number }) {
+  if (added === 0 && unfilled === 0) return 'Every dinner already has a meal, leftovers or a note.'
+  const parts = []
+  if (added > 0) parts.push(`Suggested ${added} ${added === 1 ? 'dinner' : 'dinners'}.`)
+  if (unfilled > 0) parts.push(`Not enough recipes for ${unfilled} more: add those yourself.`)
+  return parts.join(' ')
 }
 
 type DayCardProps = {
@@ -246,7 +307,7 @@ function EntryRow({ entry, startDate, onEdit }: { entry: PlanEntry; startDate: s
   if (fetcher.state !== 'idle') return null
 
   return (
-    <li className="entry">
+    <li className={entry.suggested ? 'entry suggested' : 'entry'}>
       <span className="entry-thumb">
         {entry.photoUrl ? <img src={entry.photoUrl} alt="" loading="lazy" /> : <PhotoPlaceholder title={entry.title} />}
       </span>
@@ -287,8 +348,30 @@ function EntryRow({ entry, startDate, onEdit }: { entry: PlanEntry; startDate: s
           </button>
         </fetcher.Form>
       </div>
+      {entry.suggested && <SuggestionActions entry={entry} />}
       {confirmDialog}
     </li>
+  )
+}
+
+// Under a suggested meal: swap it for another recipe, or keep it.
+function SuggestionActions({ entry }: { entry: PlanEntry }) {
+  const fetcher = useFetcher<PlanActionData>()
+  const intent = fetcher.state !== 'idle' ? fetcher.formData?.get('intent') : null
+  const error = fetcher.state === 'idle' && fetcher.data && !fetcher.data.ok ? Object.values(fetcher.data.errors)[0] : null
+
+  return (
+    <fetcher.Form method="post" className="suggestion-actions">
+      <input type="hidden" name="entryId" value={entry.id} />
+      <span className="suggestion-label">Suggested</span>
+      <button type="submit" name="intent" value="reroll" className="suggestion-button" disabled={intent !== null}>
+        <SwapIcon size={14} /> {intent === 'reroll' ? 'Swapping…' : 'Swap'}
+      </button>
+      <button type="submit" name="intent" value="keep-entry" className="suggestion-button" disabled={intent !== null}>
+        <CheckIcon size={14} /> {intent === 'keep-entry' ? 'Keeping…' : 'Keep'}
+      </button>
+      {error && <span className="field-error">{error}</span>}
+    </fetcher.Form>
   )
 }
 

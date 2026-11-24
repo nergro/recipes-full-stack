@@ -1535,7 +1535,8 @@ a.entry-title:hover {
   background: rgb(30 20 10 / 0.45);
 }
 
-#entry-dialog-title:focus {
+#entry-dialog-title:focus,
+#choose-dinner-title:focus {
   outline: none;
 }
 
@@ -1717,4 +1718,315 @@ a.entry-title:hover {
 .import-success {
   font-size: 0.9rem;
   color: var(--green);
+}
+
+/* ---------- Suggest ---------- */
+
+.button .icon {
+  margin-inline: -2px 2px;
+}
+
+.suggest-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--accent-soft) 55%, var(--surface)));
+}
+
+.suggest-text {
+  flex: 1 1 320px;
+  display: grid;
+  gap: 4px;
+}
+
+.suggest-text h2 {
+  font-size: 1.15rem;
+}
+
+.suggest-text .hint {
+  margin: 0;
+}
+
+.suggest-result {
+  margin: 4px 0 0;
+  font-weight: 550;
+  color: var(--green);
+}
+
+.suggest-buttons {
+  flex: none;
+}
+
+/* A suggestion that isn't kept yet: dashed outline until you keep (or edit) it.
+   Its Swap / Keep row wraps onto a line of its own, lined up with the title. */
+.entry.suggested {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  margin-inline: -8px;
+  padding: 6px 8px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--accent-soft) 35%, transparent);
+}
+
+.suggestion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  padding-left: 50px; /* thumbnail + gap */
+  padding-bottom: 2px;
+}
+
+@media (max-width: 480px) {
+  .suggestion-actions {
+    padding-left: 42px;
+  }
+}
+
+.suggestion-label {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.suggestion-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.suggestion-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.suggestion-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.suggestion-actions .field-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* ---------- Favourites ---------- */
+
+.favourite-button.on {
+  border-color: color-mix(in srgb, #d99a00 55%, var(--border));
+  background: #fff6db;
+  color: #8a5a00;
+}
+
+.favourite-button.on .icon {
+  color: #e0a100;
+}
+
+.card-favourite {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.92);
+  color: #e0a100;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+
+/* ---------- Recipe ideas (slider under Suggest) ---------- */
+
+.ideas {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.ideas-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.ideas-head h2 {
+  font-size: 1.15rem;
+}
+
+.ideas-head .hint {
+  margin: 2px 0 0;
+}
+
+/* Swipe sideways; each card snaps into place. Bleeds to the screen edge on phones. */
+.ideas-slider {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 200px;
+  gap: 12px;
+  margin: 0;
+  padding: 2px 2px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  list-style: none;
+  transition: opacity 150ms;
+}
+
+.ideas-slider.stale {
+  opacity: 0.5;
+}
+
+@media (max-width: 480px) {
+  .ideas-slider {
+    grid-auto-columns: 62%;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
+  }
+}
+
+.idea-card {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+  padding-bottom: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  scroll-snap-align: start;
+}
+
+.idea-card .button {
+  margin-inline: 10px;
+}
+
+.idea-link {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.idea-link:hover .idea-title {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.idea-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.idea-photo img,
+.idea-photo .photo-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.idea-title {
+  display: -webkit-box;
+  padding-inline: 10px;
+  overflow: hidden;
+  font-weight: 550;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* ---------- Which dinner? (dialog) ---------- */
+
+.choose-dinner-body {
+  display: grid;
+  gap: 6px;
+  padding: 22px 22px 14px;
+}
+
+.choose-dinner-body h2 {
+  font-size: 1.25rem;
+}
+
+.choose-dinner-body .muted {
+  margin: 0 0 6px;
+}
+
+.dinner-choices {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dinner-choice {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dinner-choice span {
+  font-size: 0.85rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.dinner-choice:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dinner-choice:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.choose-dinner-body .hint {
+  margin: 8px 0 0;
+}
+
+.placement-banner {
+  margin: -8px 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+  background: var(--accent-soft);
 }

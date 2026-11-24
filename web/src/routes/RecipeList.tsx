@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useLoaderData, useNavigate, useNavigation } from 'react-router'
 import PhotoPlaceholder from '../components/PhotoPlaceholder.tsx'
 import type { recipeListLoader } from '../data.ts'
+import { StarIcon } from '../components/Icons.tsx'
 
 function listUrl(q: string, tag: string) {
   const params = new URLSearchParams()
@@ -109,6 +110,11 @@ export default function RecipeList() {
               <Link to={`/recipes/${r.id}`} className="card">
                 <div className="card-photo">
                   {r.photoUrl ? <img src={r.photoUrl} alt="" loading="lazy" /> : <PhotoPlaceholder title={r.title} />}
+                  {r.favourite && (
+                    <span className="card-favourite" role="img" aria-label="Favourite" title="Favourite">
+                      <StarIcon filled size={16} />
+                    </span>
+                  )}
                 </div>
                 <div className="card-body">
                   <h2 className="card-title">{r.title}</h2>

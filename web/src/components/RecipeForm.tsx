@@ -14,10 +14,12 @@ type Props = {
   allTags: TagCount[]
   cancelTo: string
   initialPhotoError?: string
+  /** Sent along with the form, e.g. the plan and day a new recipe goes into. */
+  hiddenFields?: Record<string, string>
 }
 
 // Used by both "New recipe" and "Edit recipe". Posts to the route's action (see data.ts).
-export default function RecipeForm({ recipe, draft, allTags, cancelTo, initialPhotoError }: Props) {
+export default function RecipeForm({ recipe, draft, allTags, cancelTo, initialPhotoError, hiddenFields }: Props) {
   const initial = recipe ?? draft ?? undefined
   const actionData = useActionData<FormActionData>()
   const errors = actionData?.errors ?? {}
@@ -41,6 +43,9 @@ export default function RecipeForm({ recipe, draft, allTags, cancelTo, initialPh
 
   return (
     <Form method="post" encType="multipart/form-data" className="recipe-form" ref={formRef}>
+      {Object.entries(hiddenFields ?? {}).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       {errors.form && (
         <p className="form-error" role="alert">
           {errors.form}

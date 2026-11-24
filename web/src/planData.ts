@@ -5,7 +5,7 @@ import { pickCurrentPlan, suggestedStartDate, todayIso } from './plan.ts'
 
 /** Field name → message. Keys are camelCase versions of the C# names ("DayIndex" → "dayIndex"), plus "form". */
 export type PlanFormErrors = Record<string, string>
-export type PlanActionData = { ok: true } | { ok: false; errors: PlanFormErrors }
+export type PlanActionData = { ok: true; suggested?: api.SuggestResult } | { ok: false; errors: PlanFormErrors }
 
 // ---------- Loaders ----------
 
@@ -69,6 +69,18 @@ export async function planIngredientsLoader({ params, request }: LoaderFunctionA
   return { plan, recipesById }
 }
 
+// Loaded by the "Fetch ideas" button (a fetcher), never on its own. Each load is a new random handful.
+export async function planIdeasLoader({ params, request }: LoaderFunctionArgs) {
+  try {
+    return { ideas: await api.getPlanIdeas(Number(params.id), request.signal) }
+  } catch (error) {
+    if (error instanceof api.ApiError && (error.status === 502 || error.status === 404)) {
+      return { error: error.problem?.detail ?? error.problem?.title ?? 'Couldn’t load ideas.' }
+    }
+    throw error
+  }
+}
+
 function planNotFound() {
   return data('Plan not found', { status: 404 })
 }
@@ -116,6 +128,22 @@ export async function planAction({ request, params }: ActionFunctionArgs): Promi
       }
       const slot: api.MealSlot = form.get('slot') === 'Lunch' ? 'Lunch' : 'Dinner'
       const result = await call(() => api.savePlanNote(planId, { dayIndex: Number(form.get('dayIndex')), slot, text }))
+      return result && 'errors' in result ? result : { ok: true }
+    }
+    case 'suggest': {
+      const result = await call(() => api.suggestMeals(planId))
+      return 'errors' in result ? result : { ok: true, suggested: result }
+    }
+    case 'reroll': {
+      const result = await call(() => api.rerollEntry(planId, entryId))
+      return 'errors' in result ? result : { ok: true }
+    }
+    case 'keep-entry': {
+      const result = await call(() => api.keepEntry(planId, entryId))
+      return result && 'errors' in result ? result : { ok: true }
+    }
+    case 'keep-all': {
+      const result = await call(() => api.keepAllEntries(planId))
       return result && 'errors' in result ? result : { ok: true }
     }
     case 'update-plan': {
@@ -182,12 +210,12 @@ function checkEntryInput(input: api.PlanEntryInput, kind: FormDataEntryValue | n
   return Object.keys(errors).length > 0 ? errors : null
 }
 
-// Runs an API call and turns a 400 into form errors. Anything else goes to the error page.
+// Runs an API call and turns a 400 (or 404/422) into form errors. Anything else goes to the error page.
 async function call<T>(fn: () => Promise<T>): Promise<T | { ok: false; errors: PlanFormErrors }> {
   try {
     return await fn()
   } catch (error) {
-    if (error instanceof api.ApiError && (error.status === 400 || error.status === 404)) {
+    if (error instanceof api.ApiError && ([400, 404, 422].includes(error.status))) {
       return { ok: false, errors: toPlanFormErrors(error) }
     }
     throw error

@@ -2,6 +2,7 @@
 // React Router calls these; components read the results with useLoaderData / useActionData.
 import { data, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 import * as api from './api.ts'
+import { addDays } from './plan.ts'
 
 // ---------- Auth ----------
 
@@ -86,10 +87,31 @@ export async function recipeLoader({ params, request }: LoaderFunctionArgs) {
 }
 
 // /recipes/new?url=… imports that page first and fills the form with what it found.
+// &planId=5&day=2 (from a plan's ideas): once created, the recipe goes into that plan's dinner.
 export async function newRecipeLoader({ request }: LoaderFunctionArgs) {
-  const url = new URL(request.url).searchParams.get('url')?.trim() ?? ''
-  const [tags, imported] = await Promise.all([api.listTags(request.signal), url ? importDraft(url, request.signal) : null])
-  return { tags, url, draft: imported?.draft ?? null, importError: imported?.error ?? null }
+  const params = new URL(request.url).searchParams
+  const url = params.get('url')?.trim() ?? ''
+  const [tags, imported, placement] = await Promise.all([
+    api.listTags(request.signal),
+    url ? importDraft(url, request.signal) : null,
+    loadPlacement(params, request.signal),
+  ])
+  return { tags, url, draft: imported?.draft ?? null, importError: imported?.error ?? null, placement }
+}
+
+export type Placement = { planId: number; dayIndex: number; date: string }
+
+async function loadPlacement(params: URLSearchParams, signal: AbortSignal): Promise<Placement | null> {
+  const planId = Number(params.get('planId'))
+  const dayIndex = Number(params.get('day'))
+  if (!Number.isInteger(planId) || planId <= 0 || !Number.isInteger(dayIndex) || dayIndex < 0) return null
+  try {
+    const plan = await api.getPlan(planId, signal)
+    return dayIndex < plan.days ? { planId, dayIndex, date: addDays(plan.startDate, dayIndex) } : null
+  } catch (error) {
+    if (error instanceof api.ApiError && error.status === 404) return null // plan deleted: just a new recipe
+    throw error
+  }
 }
 
 async function importDraft(url: string, signal: AbortSignal): Promise<{ draft?: api.RecipeDraft; error?: string }> {
@@ -135,8 +157,15 @@ function recipeNotFound() {
 
 // ---------- Actions ----------
 
-export async function deleteRecipeAction({ params }: ActionFunctionArgs) {
-  await api.deleteRecipe(Number(params.id))
+// The recipe page posts here: the star ("favourite") or Delete.
+export async function recipeAction({ params, request }: ActionFunctionArgs) {
+  const id = Number(params.id)
+  const form = await request.formData()
+  if (form.get('intent') === 'favourite') {
+    await api.setFavourite(id, form.get('favourite') === 'true')
+    return { ok: true }
+  }
+  await api.deleteRecipe(id)
   return redirect('/')
 }
 
@@ -184,6 +213,19 @@ async function saveRecipe(request: Request, id?: number): Promise<FormActionData
     throw error
   }
 
+  // From a plan's ideas: put the new recipe into the chosen dinner, then go back to the plan.
+  let backTo = `/recipes/${recipe.id}`
+  const planId = Number(form.get('planId'))
+  if (id === undefined && planId > 0) {
+    try {
+      await api.placeDinner(planId, { dayIndex: Number(form.get('dayIndex')), recipeId: recipe.id })
+      backTo = `/plans/${planId}`
+    } catch (error) {
+      // The dinner got taken (or the plan deleted) meanwhile. The recipe is saved: show it instead.
+      if (!(error instanceof api.ApiError && (error.status === 400 || error.status === 404))) throw error
+    }
+  }
+
   try {
     if (photo) await api.uploadPhoto(recipe.id, photo)
     else if (importPhotoUrl) await api.photoFromUrl(recipe.id, importPhotoUrl)
@@ -198,7 +240,7 @@ async function saveRecipe(request: Request, id?: number): Promise<FormActionData
     return { errors: { photo: message } }
   }
 
-  return redirect(`/recipes/${recipe.id}`)
+  return redirect(backTo)
 }
 
 function readRecipeInput(form: FormData): api.RecipeInput {

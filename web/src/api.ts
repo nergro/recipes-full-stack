@@ -8,6 +8,7 @@ export type RecipeSummary = {
   updatedAt: string
   photoUrl: string | null
   servings: number | null
+  favourite: boolean
 }
 
 export type Recipe = {
@@ -21,6 +22,7 @@ export type Recipe = {
   photoUrl: string | null
   servings: number | null
   sourceUrl: string | null // the page it was imported from
+  favourite: boolean // suggested more often in meal plans
 }
 
 export type TagCount = { tag: string; count: number }
@@ -160,6 +162,11 @@ export function photoFromUrl(id: number, url: string) {
   return request<Recipe>(`/recipes/${id}/photo-from-url`, sendJson('POST', { url }))
 }
 
+// The star. Doesn't change updatedAt, so the recipe keeps its place in the list.
+export function setFavourite(id: number, favourite: boolean) {
+  return request<Recipe>(`/recipes/${id}/favourite`, sendJson('PUT', { favourite }))
+}
+
 export function deletePhoto(id: number) {
   return request<Recipe>(`/recipes/${id}/photo`, { method: 'DELETE' })
 }
@@ -199,7 +206,12 @@ export type PlanEntry = {
   leftoversSlot: MealSlot | null
   photoUrl: string | null
   recipeServings: number | null
+  // Picked by Suggest and not kept yet: Suggest again (or swapping it) may replace it.
+  suggested: boolean
 }
+
+/** What Suggest did: dinners it filled, and empty dinners it found no recipe for. */
+export type SuggestResult = { added: number; unfilled: number }
 
 /** A note on one meal slot ("eating alone"). At most one per slot. */
 export type PlanNote = {
@@ -274,4 +286,39 @@ export function deletePlanEntry(planId: number, entryId: number) {
 // Creates or replaces the slot's note; empty text removes it (the server answers 204).
 export function savePlanNote(planId: number, note: PlanNote) {
   return request<PlanNote | undefined>(`/plans/${planId}/notes`, sendJson('PUT', note))
+}
+
+// ---------- Suggest ----------
+
+/** Fills the plan's empty dinners; replaces earlier suggestions that weren't kept. */
+export function suggestMeals(planId: number) {
+  return request<SuggestResult>(`/plans/${planId}/suggest`, { method: 'POST' })
+}
+
+/** Swaps one meal for another suggested recipe. 422 when there's nothing else to pick. */
+export function rerollEntry(planId: number, entryId: number) {
+  return request<PlanEntry>(`/plans/${planId}/entries/${entryId}/reroll`, { method: 'POST' })
+}
+
+export function keepEntry(planId: number, entryId: number) {
+  return request<void>(`/plans/${planId}/entries/${entryId}/keep`, { method: 'POST' })
+}
+
+export function keepAllEntries(planId: number) {
+  return request<void>(`/plans/${planId}/keep`, { method: 'POST' })
+}
+
+// ---------- Recipe ideas from lamaistas.lt ----------
+
+/** A recipe on another site; nothing is saved until it's imported. */
+export type RecipeIdea = { title: string; url: string; imageUrl: string | null; protein: string | null }
+
+/** A fresh handful each call. 502 when the site can't be read. */
+export function getPlanIdeas(planId: number, signal?: AbortSignal) {
+  return request<RecipeIdea[]>(`/plans/${planId}/ideas`, { signal })
+}
+
+/** Puts a recipe into a dinner (replacing a suggestion that wasn't kept), with leftovers for the next lunch. */
+export function placeDinner(planId: number, input: { dayIndex: number; recipeId: number }) {
+  return request<PlanEntry>(`/plans/${planId}/dinners`, sendJson('POST', input))
 }

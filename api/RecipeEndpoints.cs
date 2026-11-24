@@ -28,7 +28,7 @@ public static class RecipeEndpoints
             var recipes = await query
                 .OrderByDescending(r => r.UpdatedAt)
                 .Select(r => new RecipeSummary(r.Id, r.Title, r.Tags, r.UpdatedAt,
-                    RecipeExtensions.PhotoUrlFor(r.PhotoFileName), r.Servings))
+                    RecipeExtensions.PhotoUrlFor(r.PhotoFileName), r.Servings, r.Favourite))
                 .ToListAsync();
 
             return TypedResults.Ok(recipes);
@@ -92,6 +92,22 @@ public static class RecipeEndpoints
 
                     await db.SaveChangesAsync();
 
+                    return TypedResults.Ok(RecipeResponse.From(recipe));
+                })
+            .ProducesValidationProblem();
+
+        // UpdatedAt stays: starring a recipe shouldn't move it to the top of the list.
+        group.MapPut("/{id:int}/favourite",
+                async Task<Results<Ok<RecipeResponse>, NotFound>> (int id, FavouriteInput input, RecipesDb db) =>
+                {
+                    var recipe = await db.Recipes.FindAsync(id);
+                    if (recipe is null)
+                    {
+                        return TypedResults.NotFound();
+                    }
+
+                    recipe.Favourite = input.Favourite!.Value; // [Required] already rejected null
+                    await db.SaveChangesAsync();
                     return TypedResults.Ok(RecipeResponse.From(recipe));
                 })
             .ProducesValidationProblem();

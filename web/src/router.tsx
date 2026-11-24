@@ -1,6 +1,5 @@
 import { createBrowserRouter } from 'react-router'
 import {
-  deleteRecipeAction,
   editRecipeAction,
   editRecipeLoader,
   layoutLoader,
@@ -10,6 +9,7 @@ import {
   newRecipeAction,
   newRecipeLoader,
   notFoundLoader,
+  recipeAction,
   recipeListLoader,
   recipeLoader,
 } from './data.ts'
@@ -17,6 +17,7 @@ import {
   currentPlanLoader,
   newPlanAction,
   planAction,
+  planIdeasLoader,
   planIngredientsLoader,
   planListLoader,
   planLoader,
@@ -66,12 +67,15 @@ export const router = createBrowserRouter([
             shouldRevalidate: ({ formMethod, defaultShouldRevalidate }) =>
               formMethod?.toUpperCase() === 'POST' ? false : defaultShouldRevalidate,
           },
-          { path: 'recipes/:id', loader: recipeLoader, action: deleteRecipeAction, Component: RecipeDetail },
+          { path: 'recipes/:id', loader: recipeLoader, action: recipeAction, Component: RecipeDetail },
           { path: 'recipes/:id/edit', loader: editRecipeLoader, action: editRecipeAction, Component: EditRecipe },
           { path: 'plan', loader: currentPlanLoader }, // redirects to this week's plan
           { path: 'plans', loader: planListLoader, action: newPlanAction, Component: PlanList },
           { path: 'plans/:id', loader: planLoader, action: planAction, Component: PlanDetail },
           { path: 'plans/:id/ingredients', loader: planIngredientsLoader, Component: PlanIngredients },
+          // Data only, for the plan page's ideas slider. Never reloaded by other actions on the page:
+          // that would replace the ideas you're looking at with new random ones.
+          { path: 'plans/:id/ideas', loader: planIdeasLoader, shouldRevalidate: () => false },
           { path: '*', loader: notFoundLoader },
         ],
       },
