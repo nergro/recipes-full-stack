@@ -103,9 +103,39 @@ img {
   padding: 0 16px;
 }
 
+/* Header, page, footer: the page grows so the footer sits at the bottom even on short pages. */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
 main.container {
+  flex: 1;
   padding-top: 24px;
   padding-bottom: 64px;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 56px;
+  padding-block: 8px;
+}
+
+.site-footer strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .muted {
@@ -898,12 +928,6 @@ main.container {
   color: var(--accent);
 }
 
-@media (max-width: 480px) {
-  .hide-small {
-    display: none;
-  }
-}
-
 /* ---------- Meal plans ---------- */
 
 .plans-page {
@@ -1259,6 +1283,36 @@ a.entry-title:hover {
 .icon-button:hover {
   background: var(--surface-2);
   color: var(--text);
+}
+
+.icon {
+  display: block;
+  flex: none;
+}
+
+/* Phones: smaller card padding and thumbnails, so titles and the buttons get the room. */
+@media (max-width: 480px) {
+  .plan-days {
+    gap: 12px;
+  }
+
+  .plan-day {
+    padding: 12px 10px 6px 12px;
+  }
+
+  .entry {
+    gap: 8px;
+  }
+
+  .entry-thumb {
+    width: 34px;
+    height: 34px;
+  }
+
+  .entry-actions .icon-button {
+    width: 34px;
+    height: 40px;
+  }
 }
 
 /* ---------- Add / edit meal dialog ---------- */

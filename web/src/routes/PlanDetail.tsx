@@ -2,6 +2,7 @@ import { Children, useCallback, useEffect, useState, type ReactNode } from 'reac
 import { Form, Link, useFetcher, useLoaderData, useNavigation, useSubmit } from 'react-router'
 import { MAX_NOTE_LENGTH, MAX_PLAN_DAYS, type MealSlot, type Plan, type PlanEntry } from '../api.ts'
 import { useConfirm } from '../components/useConfirm.tsx'
+import { CloseIcon, PencilIcon } from '../components/Icons.tsx'
 import EntryDialog, { type EntryTarget } from '../components/EntryDialog.tsx'
 import PhotoPlaceholder from '../components/PhotoPlaceholder.tsx'
 import { addDays, describeMeal, formatDay, formatPlanRange, leftoversOf, planDays, type PlanDay } from '../plan.ts'
@@ -216,7 +217,7 @@ function MealRow({ slot, dayIndex, note, startDate, entries, onAdd, onEdit, chil
               <input type="hidden" name="slot" value={slot} />
               <input type="hidden" name="text" value="" />
               <button type="submit" className="icon-button small" aria-label={`Remove note from ${label}`} title="Remove note">
-                ✕
+                <CloseIcon size={16} />
               </button>
             </noteFetcher.Form>
           </div>
@@ -258,7 +259,7 @@ function EntryRow({ entry, startDate, onEdit }: { entry: PlanEntry; startDate: s
       </div>
       <div className="entry-actions">
         <button type="button" className="icon-button" onClick={onEdit} aria-label={`Edit ${entry.title}`} title="Edit">
-          ✎
+          <PencilIcon />
         </button>
         <fetcher.Form
           method="post"
@@ -282,7 +283,7 @@ function EntryRow({ entry, startDate, onEdit }: { entry: PlanEntry; startDate: s
           <input type="hidden" name="intent" value="delete-entry" />
           <input type="hidden" name="entryId" value={entry.id} />
           <button type="submit" className="icon-button" aria-label={`Remove ${entry.title}`} title="Remove">
-            ✕
+            <CloseIcon />
           </button>
         </fetcher.Form>
       </div>
