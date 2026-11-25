@@ -128,7 +128,7 @@ ShoppingItem  Id, MealPlanId, Name, Quantity?, Unit?, Checked, Hidden, SourceEnt
 
 A rule-based suggester, no AI. Built 24 Nov 2026.
 
-- **Suggest dinners** (a panel above the days, hidden on past plans) fills every *empty* dinner:
+- **Suggest dinners** (a panel above the days, shown only on plans that haven't started yet) fills every *empty* dinner:
   - empty = no meal, no leftovers arriving there, and **no note** (a note on a dinner usually
     means something special, so it's left for us)
   - each suggestion is 4 portions with leftovers for the next day's lunch, unless that lunch is
@@ -166,7 +166,7 @@ servings set, and "cooked N times" in the weighting.
 
 Added 24 Nov 2026, next to Suggest, for when we want something new instead of our usual recipes.
 
-- **Fetch ideas** (under the Suggest panel) shows 12 recipe cards (photo + title) in a row you
+- **Fetch ideas** (under the Suggest panel, so also only before the plan starts) shows 12 recipe cards (photo + title) in a row you
   swipe sideways. Tapping a card opens the recipe on lamaistas.lt. **Fetch new ideas** gets
   another handful.
 - **Where they come from:** one random listing page from each of two random dinner categories

@@ -6,7 +6,7 @@ import { CheckIcon, CloseIcon, PencilIcon, SparkleIcon, SwapIcon } from '../comp
 import EntryDialog, { type EntryTarget } from '../components/EntryDialog.tsx'
 import PhotoPlaceholder from '../components/PhotoPlaceholder.tsx'
 import RecipeIdeas from '../components/RecipeIdeas.tsx'
-import { addDays, describeMeal, formatDay, formatPlanRange, leftoversOf, planDays, planEnd, type PlanDay } from '../plan.ts'
+import { addDays, describeMeal, formatDay, formatPlanRange, leftoversOf, planDays, type PlanDay } from '../plan.ts'
 import type { PlanActionData, planLoader } from '../planData.ts'
 
 export default function PlanDetail() {
@@ -15,7 +15,10 @@ export default function PlanDetail() {
   const [editingDates, setEditingDates] = useState(false)
   const closeDialog = useCallback(() => setTarget(null), [])
 
-  const days = planDays(plan)
+  // Suggesting and swapping is for planning. Once the plan has started it's settled, so
+  // suggestions nobody kept show as normal meals (without Swap / Keep).
+  const planning = plan.startDate > today
+  const days = planDays(planning ? plan : { ...plan, entries: plan.entries.map((e) => ({ ...e, suggested: false })) })
   const dinners = plan.entries.filter((e) => e.slot === 'Dinner').length
 
   return (
@@ -36,19 +39,10 @@ export default function PlanDetail() {
           <Link to="ingredients" className="button primary">
             Ingredients
           </Link>
-          <button type="button" className="button" onClick={() => setEditingDates((v) => !v)} aria-expanded={editingDates}>
-            Change dates
-          </button>
-          <Link to={`/plans?copyFrom=${plan.id}`} className="button" title="Start a new plan with these meals">
-            Reuse
-          </Link>
-          <DeletePlanButton plan={plan} />
         </div>
       </header>
 
-      {editingDates && <PlanDatesForm plan={plan} onDone={() => setEditingDates(false)} />}
-
-      {planEnd(plan) > today && (
+      {planning && (
         <>
           <SuggestPanel plan={plan} />
           <RecipeIdeas plan={plan} days={days} today={today} />
@@ -68,6 +62,22 @@ export default function PlanDetail() {
           />
         ))}
       </ol>
+
+      {/* Things done rarely, out of the way at the bottom. */}
+      <footer className="plan-footer">
+        {editingDates && <PlanDatesForm plan={plan} onDone={() => setEditingDates(false)} />}
+        <div className="plan-footer-actions">
+          <div className="row">
+            <button type="button" className="button" onClick={() => setEditingDates((v) => !v)} aria-expanded={editingDates}>
+              Change dates
+            </button>
+            <Link to={`/plans?copyFrom=${plan.id}`} className="button" title="Start a new plan with these meals">
+              Reuse
+            </Link>
+          </div>
+          <DeletePlanButton plan={plan} />
+        </div>
+      </footer>
 
       {target && (
         <EntryDialog
@@ -455,7 +465,7 @@ function DeletePlanButton({ plan }: { plan: Plan }) {
     >
       <input type="hidden" name="intent" value="delete-plan" />
       <button type="submit" className="button danger" disabled={deleting}>
-        {deleting ? 'Deleting…' : 'Delete'}
+        {deleting ? 'Deleting…' : 'Delete plan'}
       </button>
       {confirmDialog}
     </Form>

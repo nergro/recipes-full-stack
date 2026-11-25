@@ -2030,3 +2030,25 @@ a.entry-title:hover {
   border-radius: 0 var(--radius-small) var(--radius-small) 0;
   background: var(--accent-soft);
 }
+
+.plan-footer {
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* Change dates and Reuse on the left, Delete on its own at the right. */
+.plan-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Delete stays on the right, also when it wraps onto its own line on a phone. */
+.plan-footer-actions > form {
+  margin-left: auto;
+}
