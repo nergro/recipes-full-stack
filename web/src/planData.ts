@@ -9,10 +9,13 @@ export type PlanActionData = { ok: true; suggested?: api.SuggestResult } | { ok:
 
 // ---------- Loaders ----------
 
-// "/plan" in the header: open the plan for this week, or the list when there is none.
+// "/plan": the plan for this week, shown right there (no redirect), so the address stays "/plan"
+// and a shared link or home-screen shortcut always opens whichever plan is current.
+// With no current or upcoming plan, it goes to the list.
 export async function currentPlanLoader({ request }: LoaderFunctionArgs) {
-  const plan = pickCurrentPlan(await api.listPlans(request.signal))
-  throw redirect(plan ? `/plans/${plan.id}` : '/plans')
+  const current = pickCurrentPlan(await api.listPlans(request.signal))
+  if (!current) throw redirect('/plans')
+  return loadPlanPage(current.id, request.signal)
 }
 
 // /plans?copyFrom=5 (the "Reuse" button on a plan) preselects that plan to copy from.
@@ -27,11 +30,14 @@ export async function planListLoader({ request }: LoaderFunctionArgs) {
 export async function planLoader({ params, request }: LoaderFunctionArgs) {
   const id = Number(params.id)
   if (!Number.isInteger(id) || id <= 0) throw planNotFound()
+  return loadPlanPage(id, request.signal)
+}
 
+async function loadPlanPage(id: number, signal: AbortSignal) {
   try {
     const [plan, recipes] = await Promise.all([
-      api.getPlan(id, request.signal),
-      api.listRecipes({}, request.signal), // for the recipe picker
+      api.getPlan(id, signal),
+      api.listRecipes({}, signal), // for the recipe picker
     ])
     return { plan, recipes, today: todayIso() }
   } catch (error) {

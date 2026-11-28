@@ -61,7 +61,13 @@ What was built:
   - **Reuse:** a new plan can start as a copy of an older one, with meals, leftovers and
     notes on the same day numbers
 - **Housekeeping:**
-  - the header's **Plan** link opens the plan covering today
+  - the header's **Plan** link opens the plan covering today (or the next one coming up) at
+    `/plan`. The page is shown there without a redirect, so the address stays `/plan`. That
+    makes it a link you can share or add to the home screen: it always opens the current
+    plan. The page's forms post to `/plans/{id}`, so they work from both addresses.
+  - home screen: `web/public/manifest.webmanifest` opens `/plan` full screen, with the icons
+    `apple-touch-icon.png`, `icon-192.png` and `icon-512.png`. They're rendered from
+    `app-icon.svg`.
   - change dates
   - delete, with a confirmation step for plans, meals and notes
 

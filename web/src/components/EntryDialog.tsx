@@ -24,10 +24,12 @@ type Props = {
   days: PlanDay[]
   recipes: RecipeSummary[]
   target: EntryTarget
+  /** Where the form posts: the plan's route. */
+  action: string
   onClose: () => void
 }
 
-export default function EntryDialog({ startDate, days, recipes, target, onClose }: Props) {
+export default function EntryDialog({ startDate, days, recipes, target, action, onClose }: Props) {
   const { entry } = target
   const dialogRef = useRef<HTMLDialogElement>(null)
   const fetcher = useFetcher<PlanActionData>()
@@ -91,7 +93,7 @@ export default function EntryDialog({ startDate, days, recipes, target, onClose 
 
   return (
     <dialog ref={dialogRef} className="entry-dialog" onClose={onClose} aria-labelledby="entry-dialog-title">
-      <fetcher.Form method="post" className="entry-form" noValidate>
+      <fetcher.Form method="post" action={action} className="entry-form" noValidate>
         <input type="hidden" name="intent" value={entry ? 'update-entry' : 'add-entry'} />
         {entry && <input type="hidden" name="entryId" value={entry.id} />}
 

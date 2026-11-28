@@ -36,7 +36,7 @@ export default function PlanDetail() {
           </p>
         </div>
         <div className="row">
-          <Link to="ingredients" className="button primary">
+          <Link to={`/plans/${plan.id}/ingredients`} className="button primary">
             Ingredients
           </Link>
         </div>
@@ -86,6 +86,7 @@ export default function PlanDetail() {
           days={days}
           recipes={recipes}
           target={target}
+          action={`/plans/${plan.id}`}
           onClose={closeDialog}
         />
       )}
@@ -94,7 +95,15 @@ export default function PlanDetail() {
 }
 
 // One click fills the empty dinners; then swap or keep each suggestion.
+// The plan's forms post to /plans/:id, not to the page's own address, so they also work
+// when the page is shown at /plan (which has no action of its own).
+function usePlanAction() {
+  const { plan } = useLoaderData<typeof planLoader>()
+  return `/plans/${plan.id}`
+}
+
 function SuggestPanel({ plan }: { plan: Plan }) {
+  const action = usePlanAction()
   const fetcher = useFetcher<PlanActionData>()
   const busy = fetcher.state !== 'idle'
   const intent = busy ? fetcher.formData?.get('intent') : null
@@ -124,7 +133,7 @@ function SuggestPanel({ plan }: { plan: Plan }) {
         )}
         {error && <p className="field-error">{error}</p>}
       </div>
-      <fetcher.Form method="post" className="row suggest-buttons">
+      <fetcher.Form method="post" action={action} className="row suggest-buttons">
         {suggestedCount > 0 && (
           <button type="submit" name="intent" value="keep-all" className="button" disabled={busy}>
             <CheckIcon /> {intent === 'keep-all' ? 'Keeping…' : 'Keep all'}
@@ -209,6 +218,7 @@ type MealRowProps = {
 }
 
 function MealRow({ slot, dayIndex, note, startDate, entries, onAdd, onEdit, children }: MealRowProps) {
+  const action = usePlanAction()
   const label = slot.toLowerCase()
   const [editingNote, setEditingNote] = useState(false)
   // Lives here, not in the note form, so the saved text shows right away while the form is gone.
@@ -234,7 +244,7 @@ function MealRow({ slot, dayIndex, note, startDate, entries, onAdd, onEdit, chil
 
       {editingNote ? (
         <noteFetcher.Form
-          method="post"
+          method="post" action={action}
           className="note-form"
           onSubmit={() => setEditingNote(false)}
           onKeyDown={(e) => e.key === 'Escape' && setEditingNote(false)}
@@ -264,7 +274,7 @@ function MealRow({ slot, dayIndex, note, startDate, entries, onAdd, onEdit, chil
               {shownNote}
             </button>
             <noteFetcher.Form
-              method="post"
+              method="post" action={action}
               onSubmit={async (e) => {
                 e.preventDefault()
                 const form = e.currentTarget
@@ -280,7 +290,7 @@ function MealRow({ slot, dayIndex, note, startDate, entries, onAdd, onEdit, chil
                   ),
                   confirmLabel: 'Remove note',
                 })
-                if (confirmed) noteFetcher.submit(form, { method: 'post' })
+                if (confirmed) noteFetcher.submit(form, { method: 'post', action })
               }}
             >
               <input type="hidden" name="intent" value="save-note" />
@@ -310,6 +320,7 @@ function MealRow({ slot, dayIndex, note, startDate, entries, onAdd, onEdit, chil
 }
 
 function EntryRow({ entry, startDate, onEdit }: { entry: PlanEntry; startDate: string; onEdit: () => void }) {
+  const action = usePlanAction()
   const fetcher = useFetcher<PlanActionData>()
   const leftovers = leftoversOf(entry)
   const [confirm, confirmDialog] = useConfirm()
@@ -333,7 +344,7 @@ function EntryRow({ entry, startDate, onEdit }: { entry: PlanEntry; startDate: s
           <PencilIcon />
         </button>
         <fetcher.Form
-          method="post"
+          method="post" action={action}
           onSubmit={async (e) => {
             e.preventDefault()
             const form = e.currentTarget
@@ -348,7 +359,7 @@ function EntryRow({ entry, startDate, onEdit }: { entry: PlanEntry; startDate: s
               ),
               confirmLabel: 'Remove meal',
             })
-            if (confirmed) fetcher.submit(form, { method: 'post' })
+            if (confirmed) fetcher.submit(form, { method: 'post', action })
           }}
         >
           <input type="hidden" name="intent" value="delete-entry" />
@@ -366,12 +377,13 @@ function EntryRow({ entry, startDate, onEdit }: { entry: PlanEntry; startDate: s
 
 // Under a suggested meal: swap it for another recipe, or keep it.
 function SuggestionActions({ entry }: { entry: PlanEntry }) {
+  const action = usePlanAction()
   const fetcher = useFetcher<PlanActionData>()
   const intent = fetcher.state !== 'idle' ? fetcher.formData?.get('intent') : null
   const error = fetcher.state === 'idle' && fetcher.data && !fetcher.data.ok ? Object.values(fetcher.data.errors)[0] : null
 
   return (
-    <fetcher.Form method="post" className="suggestion-actions">
+    <fetcher.Form method="post" action={action} className="suggestion-actions">
       <input type="hidden" name="entryId" value={entry.id} />
       <span className="suggestion-label">Suggested</span>
       <button type="submit" name="intent" value="reroll" className="suggestion-button" disabled={intent !== null}>
@@ -404,6 +416,7 @@ function EntryTitle({ entry }: { entry: PlanEntry }) {
 }
 
 function PlanDatesForm({ plan, onDone }: { plan: Plan; onDone: () => void }) {
+  const action = usePlanAction()
   const fetcher = useFetcher<PlanActionData>()
   const errors = fetcher.data && !fetcher.data.ok ? fetcher.data.errors : {}
   const saving = fetcher.state !== 'idle'
@@ -413,7 +426,7 @@ function PlanDatesForm({ plan, onDone }: { plan: Plan; onDone: () => void }) {
   }, [fetcher.state, fetcher.data, onDone])
 
   return (
-    <fetcher.Form method="post" className="panel new-plan-form" noValidate>
+    <fetcher.Form method="post" action={action} className="panel new-plan-form" noValidate>
       <input type="hidden" name="intent" value="update-plan" />
       <div className={errors.startDate ? 'field invalid' : 'field'}>
         <label htmlFor="plan-start">Starts</label>
@@ -435,6 +448,7 @@ function PlanDatesForm({ plan, onDone }: { plan: Plan; onDone: () => void }) {
 }
 
 function DeletePlanButton({ plan }: { plan: Plan }) {
+  const action = usePlanAction()
   const navigation = useNavigation()
   const submit = useSubmit()
   const deleting = navigation.state === 'submitting' && navigation.formData?.get('intent') === 'delete-plan'
@@ -443,7 +457,7 @@ function DeletePlanButton({ plan }: { plan: Plan }) {
 
   return (
     <Form
-      method="post"
+      method="post" action={action}
       onSubmit={async (e) => {
         e.preventDefault()
         const form = e.currentTarget
@@ -460,7 +474,7 @@ function DeletePlanButton({ plan }: { plan: Plan }) {
           ),
           confirmLabel: 'Delete plan',
         })
-        if (confirmed) submit(form, { method: 'post' })
+        if (confirmed) submit(form, { method: 'post', action })
       }}
     >
       <input type="hidden" name="intent" value="delete-plan" />

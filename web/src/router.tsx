@@ -69,7 +69,7 @@ export const router = createBrowserRouter([
           },
           { path: 'recipes/:id', loader: recipeLoader, action: recipeAction, Component: RecipeDetail },
           { path: 'recipes/:id/edit', loader: editRecipeLoader, action: editRecipeAction, Component: EditRecipe },
-          { path: 'plan', loader: currentPlanLoader }, // redirects to this week's plan
+          { path: 'plan', loader: currentPlanLoader, Component: PlanDetail }, // this week's plan, at a link that stays the same
           { path: 'plans', loader: planListLoader, action: newPlanAction, Component: PlanList },
           { path: 'plans/:id', loader: planLoader, action: planAction, Component: PlanDetail },
           { path: 'plans/:id/ingredients', loader: planIngredientsLoader, Component: PlanIngredients },
