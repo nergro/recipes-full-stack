@@ -273,6 +273,15 @@ function MealRow({ slot, dayIndex, note, startDate, entries, onAdd, onEdit, chil
             <button type="button" className="meal-note-text" onClick={() => setEditingNote(true)} title="Edit note">
               {shownNote}
             </button>
+            <button
+              type="button"
+              className="icon-button small"
+              onClick={() => setEditingNote(true)}
+              aria-label={`Edit note for ${label}`}
+              title="Edit note"
+            >
+              <PencilIcon size={16} />
+            </button>
             <noteFetcher.Form
               method="post" action={action}
               onSubmit={async (e) => {
